@@ -9,6 +9,7 @@ const DOWNLOADS = [
   { glob: "*.crx", system: "Chrome and Edge", text: "crx" },
   { glob: "*.xpi", system: "Firefox", text: "xpi" },
   { glob: "*-safari.zip", system: "Safari", text: "app" },
+  { glob: "*.user.js", system: "Userscript managers", text: "user.js" },
 ];
 const SECTIONS = { feat: "✨ Features", fix: "🐛 Fixes", perf: "⚡ Performance", docs: "📖 Documentation" };
 const TYPES = [...Object.keys(SECTIONS), "refactor", "style", "test", "ci", "build", "chore", "revert"];

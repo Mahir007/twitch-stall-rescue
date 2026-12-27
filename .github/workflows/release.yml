@@ -119,6 +119,7 @@ jobs:
             dist/*.zip
             dist/*.crx
             dist/*.xpi
+            dist/*.user.js
       - name: Publish
         env:
           PRERELEASE: ${{ contains(needs.version.outputs.version, '-') }}

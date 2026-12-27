@@ -16,6 +16,8 @@ The one-second limit comes from measurements on live streams. Healthy downloads 
 
 The `install()` function in `rescue.js` replaces `fetch()`. It's copied into the worker as text, so it can't use anything outside itself.
 
+There's also a userscript, for people who use Tampermonkey, Violentmonkey or the Userscripts app for Safari. It's `rescue.js` with a metadata block on top. `scripts/userscript.mjs` makes that block from the extension's manifest. These managers can start a script after the page's own scripts. If it starts after Twitch has made the player's worker, it does nothing for that player until the page is reloaded. That didn't happen in tests on live streams, but the Userscripts app was often only about 0.03 seconds ahead of the worker.
+
 ## Logo
 
 The logo is `logo.svg`. Chrome doesn't accept SVG icons, so `extension/icons` has PNG exports of it, named after their size in pixels: `16.png`, `32.png`, `48.png` and `128.png`. After changing the logo, export all four with a transparent background. The logo is drawn on a 16-unit grid, so its straight edges stay sharp at these sizes.
@@ -37,10 +39,10 @@ iconutil -c icns AppIcon.iconset -o safari/AppIcon.icns
 
 ## Tests
 
-The unit tests cover the extension's script, the `.crx` packing, the release notes and `updates.json`, the file Firefox finds updates with. They need Node 26 and Git:
+The unit tests cover the extension's script, the `.crx` packing, the userscript's metadata, the release notes and `updates.json`, the file Firefox finds updates with. They need Node 26 and Git:
 
 ```sh
-node --test test/rescue.test.mjs test/crx.test.mjs test/release-notes.test.mjs test/updates.test.mjs
+node --test test/rescue.test.mjs test/crx.test.mjs test/release-notes.test.mjs test/updates.test.mjs test/userscript.test.mjs
 ```
 
 The browser test starts a local server that stands in for twitch.tv, then loads the extension in Chrome, Edge and Firefox with a temporary profile, and in Safari through `safaridriver`. It needs `openssl` for the server's certificate. In a POSIX shell, such as Git Bash on Windows:
@@ -61,13 +63,15 @@ Run `SAFARI=safaridriver node --test test/browser.test.mjs`, then remove the lin
 
 Safari asks for permission before an extension runs on a site, and `safaridriver` can't give it. So the test checks that Safari accepts the extension, then tests `rescue.js` as part of the page instead of through the extension.
 
+No test runs the userscript in a userscript manager. After changing its metadata, [build](#build-and-release) it, turn off the extension and install the `.user.js` in Tampermonkey, Violentmonkey and the Userscripts app. Then run `Worker.toString()` in the console on twitch.tv. If the script is running, the result doesn't contain `[native code]`, because the script has replaced `Worker`.
+
 The tests don't play Twitch itself, so watch a live stream before a release, in Safari too, and check that it plays as usual.
 
 Lint with `npx web-ext lint --source-dir extension --self-hosted`.
 
 ## Build and release
 
-`node scripts/build.mjs [version]` packs the last commit into a `.zip`, a `.crx` and an `.xpi` in `dist`. Uncommitted changes aren't included. On macOS it also packs the app for Safari into `twitch-stall-rescue-safari.zip`. Building the app needs Xcode's command line tools (`xcode-select --install`). Without a version, the version is `0.0.0-dev` plus the commit hash. The script doesn't sign the `.xpi`, and it signs the `.crx` with the private key in the `CRX_KEY` environment variable, as PEM. Without `CRX_KEY` it uses a throwaway key, so the extension ID is different every time.
+`node scripts/build.mjs [version]` packs the last commit into a `.zip`, a `.crx`, an `.xpi` and a `.user.js` in `dist`. Uncommitted changes aren't included. On macOS it also packs the app for Safari into `twitch-stall-rescue-safari.zip`. Building the app needs Xcode's command line tools (`xcode-select --install`). Without a version, the version is `0.0.0-dev` plus the commit hash. The script doesn't sign the `.xpi`, and it signs the `.crx` with the private key in the `CRX_KEY` environment variable, as PEM. Without `CRX_KEY` it uses a throwaway key, so the extension ID is different every time.
 
 The app has an ad hoc signature, which needs no Apple account. Safari counts it as unsigned, so users have to turn on Allow unsigned extensions.
 
@@ -87,3 +91,5 @@ The extension ID in Chrome and Edge comes from `CRX_KEY`, so keep a copy. With a
 The workflow has Mozilla sign final releases, without listing them on its add-ons site. Pre-releases aren't sent, because Mozilla accepts each `version` once and a pre-release has the same one as its final release. A pre-release's `.xpi`, or one you build yourself, can only be installed with Load Temporary Add-on, which lasts until Firefox restarts.
 
 For a final release, the workflow also writes `updates.json`, which tells Firefox the version and where its `.xpi` is. Installed copies look for it in the latest release, at the `update_url` in `extension/manifest.json`. In a fork, change `update_url` to your repository, and the `id` above it, because Mozilla ties each `id` to one account.
+
+The userscript's `@version` is the full version, such as `1.2.0-beta.1+abc1234`. Userscript managers look for updates in the latest release, at an address made from `homepage_url` in the manifest, so change that in a fork. The Userscripts app splits a version at its dots and counts a part that isn't a plain number, such as `0-beta`, as 0. So it doesn't update `1.2.0-beta.1` to `1.2.0`, only to a later version.

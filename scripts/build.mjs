@@ -1,4 +1,4 @@
-// Packs the committed extension: node scripts/build.mjs [version]
+// Packs the committed extension, and its script as a userscript: node scripts/build.mjs [version]
 // CRX_KEY is the private key for the .crx, as PEM. Without it, a throwaway key is used.
 // The app for Safari is only built on macOS.
 import { execFileSync } from "node:child_process";
@@ -9,6 +9,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { packCrx, readCrx } from "./crx.mjs";
 import { buildApp } from "./safari.mjs";
+import { userscript } from "./userscript.mjs";
 
 process.chdir(fileURLToPath(new URL("..", import.meta.url)));
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", env: { ...process.env, TZ: "UTC" } }).trim();
@@ -32,8 +33,9 @@ if (!process.env.CRX_KEY) console.warn("CRX_KEY isn't set, so the .crx gets a di
 const crx = packCrx(zip, process.env.CRX_KEY || generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey);
 writeFileSync(`${name}.crx`, crx);
 writeFileSync(`${name}.xpi`, zip); // Mozilla signs it in release.yml
+writeFileSync(`${name}.user.js`, userscript({ manifest, version, code: git("show", "HEAD:extension/rescue.js") }));
 
-const files = [`${name}.zip`, `${name}.crx`, `${name}.xpi`];
+const files = [`${name}.zip`, `${name}.crx`, `${name}.xpi`, `${name}.user.js`];
 if (process.platform === "darwin") {
   const temp = mkdtempSync(join(tmpdir(), "stall-rescue-src-"));
   git("archive", "--format=tar", `--output=${temp}/safari.tar`, "HEAD:safari");
