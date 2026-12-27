@@ -11,6 +11,9 @@ on:
         description: Version to build, without the v
         required: true
         type: string
+    secrets:
+      CRX_KEY:
+        required: true
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -50,7 +53,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - run: node --test test/rescue.test.mjs test/release-notes.test.mjs
+      - run: node --test test/rescue.test.mjs test/crx.test.mjs test/release-notes.test.mjs
 
   build:
     runs-on: ubuntu-latest
@@ -75,6 +78,7 @@ jobs:
       - name: Build
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          CRX_KEY: ${{ secrets.CRX_KEY }}
         run: |
           node scripts/build.mjs "$VERSION"
           cd dist
@@ -83,16 +87,14 @@ jobs:
             echo
             echo '| Archive | Size | SHA-256 |'
             echo '| --- | --- | --- |'
-            for file in *.zip; do
+            for file in *.zip *.crx *.xpi; do
               echo "| $file | $(stat -c %s "$file") B | \`$(cut -d ' ' -f 1 "$file.sha256")\` |"
             done
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: release
-          path: |
-            dist/*.zip
-            dist/*.sha256
+          path: dist
           retention-days: 1
           if-no-files-found: error
 
@@ -109,15 +111,38 @@ jobs:
         with:
           name: release
           path: dist
-      - name: Extract the archive
+      - name: Extract the zip
         run: |
           cd dist
           sha256sum -c ./*.sha256
           unzip twitch-stall-rescue.zip -d extension
-      - name: Run it in Chrome and Firefox
+      - name: Fix the runner's Edge, which can't start with its sandbox
+        run: sudo chmod 4755 /opt/microsoft/msedge/msedge-sandbox
+      - name: Run the zip in Chrome and Edge
         env:
           CHROME: google-chrome
-          FIREFOX: firefox
+          EDGE: microsoft-edge
           EXTENSION: dist/extension
           VERSION: ${{ needs.build.outputs.version }}
+        run: node --test test/browser.test.mjs
+      - name: Run the xpi in Firefox
+        env:
+          FIREFOX: firefox
+          EXTENSION: dist/twitch-stall-rescue.xpi
+        run: node --test test/browser.test.mjs
+      - name: Install the crx in Chrome and Edge
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          id=$(node scripts/crx.mjs dist/twitch-stall-rescue.crx)
+          for folder in /usr/share/google-chrome/extensions /usr/share/microsoft-edge/extensions; do
+            sudo mkdir -p "$folder"
+            echo "{\"external_crx\": \"$PWD/dist/twitch-stall-rescue.crx\", \"external_version\": \"${VERSION%%[-+]*}\"}" |
+              sudo tee "$folder/$id.json"
+          done
+      - name: Run the crx in Chrome and Edge
+        env:
+          CHROME: google-chrome
+          EDGE: microsoft-edge
+          EXTENSION: installed
         run: node --test test/browser.test.mjs

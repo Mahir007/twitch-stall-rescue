@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>PayloadType</key><string>Configuration</string>
+  <key>PayloadVersion</key><integer>1</integer>
+  <key>PayloadIdentifier</key><string>io.github.mahir007.twitch-stall-rescue</string>
+  <key>PayloadUUID</key><string>97B63D7B-0F2B-4B0D-9C0E-6B7E5B2E2D10</string>
+  <key>PayloadDisplayName</key><string>Allow Twitch Stall Rescue</string>
+  <key>PayloadDescription</key><string>Lets Chrome and Edge run the Twitch Stall Rescue .crx.</string>
+  <key>PayloadScope</key><string>System</string>
+  <key>PayloadContent</key>
+  <array>
+    <dict>
+      <key>PayloadType</key><string>com.google.Chrome</string>
+      <key>PayloadVersion</key><integer>1</integer>
+      <key>PayloadIdentifier</key><string>io.github.mahir007.twitch-stall-rescue.chrome</string>
+      <key>PayloadUUID</key><string>0C6D9A63-6C0C-4C55-8D43-0C0B0E9B7A11</string>
+      <key>ExtensionInstallAllowlist</key>
+      <array><string>ecapahjpjpecjhlfddgkbabfpinenppe</string></array>
+    </dict>
+    <dict>
+      <key>PayloadType</key><string>com.microsoft.Edge</string>
+      <key>PayloadVersion</key><integer>1</integer>
+      <key>PayloadIdentifier</key><string>io.github.mahir007.twitch-stall-rescue.edge</string>
+      <key>PayloadUUID</key><string>5A1B7B7C-7E0B-4E37-9B5B-0D9C3B0F6A12</string>
+      <key>ExtensionInstallAllowlist</key>
+      <array><string>ecapahjpjpecjhlfddgkbabfpinenppe</string></array>
+    </dict>
+  </array>
+</dict>
+</plist>
