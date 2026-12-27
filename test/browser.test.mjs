@@ -9,7 +9,6 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { startBrowser } from "./browsers.mjs";
 
-// A folder, an .xpi for Firefox, or "installed" if the browser already has the extension.
 const { EXTENSION = fileURLToPath(new URL("../extension", import.meta.url)) } = process.env;
 const extension = EXTENSION === "installed" ? undefined : resolve(EXTENSION);
 const SIZE = 400_000;

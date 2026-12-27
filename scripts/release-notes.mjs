@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { basename, matchesGlob } from "node:path";
 
+// The first matching entry decides a file's row.
 const DOWNLOADS = [
   { glob: "!(*-safari).zip", system: "Chrome and Edge", text: "zip" },
   { glob: "*.crx", system: "Chrome and Edge", text: "crx" },

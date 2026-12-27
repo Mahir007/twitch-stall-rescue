@@ -10,7 +10,7 @@ struct TwitchStallRescue: App {
     }
 
     var body: some Scene {
-        Window("Twitch Stall Rescue", id: "main") {
+        Window("Twitch Stall Rescue", id: "main") { // the app quits when it closes
             Instructions()
         }
         .windowStyle(.hiddenTitleBar)

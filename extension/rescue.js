@@ -5,7 +5,7 @@
   function install(scope) {
     const SILENCE_MS = 1000; // healthy downloads never paused for more than about 520 ms
     const MAX_RETRIES = 3;
-    const MAX_PER_MINUTE = 12;
+    const MAX_PER_MINUTE = 12; // so a bad network can't cause a flood of requests
     const nativeFetch = scope.fetch;
     const recentRetries = [];
 
@@ -52,6 +52,7 @@
       };
       const onAbort = () => fail(signal.reason);
 
+      // Checks the time of the last bytes when it fires, so chunks don't have to reset the timer.
       const watch = () => {
         if (retries >= MAX_RETRIES) return;
         const limit = SILENCE_MS * 2 ** retries;
