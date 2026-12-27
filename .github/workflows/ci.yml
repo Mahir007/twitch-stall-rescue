@@ -148,7 +148,7 @@ jobs:
           RESCUE_JS: dist/twitch-stall-rescue.user.js
           VERSION: ${{ needs.build.outputs.version }}
         run: |
-          grep -Ex "// @version +${VERSION//./\\.}" "$RESCUE_JS"
+          [ "$(awk '$2 == "@version" { print $3 }' "$RESCUE_JS")" = "$VERSION" ]
           node --test test/rescue.test.mjs
       - name: Fix the runner's Edge, which can't start with its sandbox
         run: sudo chmod 4755 /opt/microsoft/msedge/msedge-sandbox
