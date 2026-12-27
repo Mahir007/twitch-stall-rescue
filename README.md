@@ -10,7 +10,7 @@ When a video download gets no data for a second, the extension retries it: it re
 
 Download the file for your browser from the [latest release](https://github.com/Mahir007/twitch-stall-rescue/releases/latest):
 
-- Firefox: `twitch-stall-rescue.xpi`
+- Firefox: `twitch-stall-rescue.xpi`. See [Firefox](#firefox).
 - Chrome and Edge: `twitch-stall-rescue.zip`. See [Chrome and Edge](#chrome-and-edge). There's also a `.crx`, which updates by itself. On Windows and macOS it needs administrator rights to set up. See [Installing the crx](#installing-the-crx).
 - Safari: `twitch-stall-rescue-safari.zip`. You have to turn the extension on again each time you open Safari. See [Safari](#safari).
 - Userscript managers (Tampermonkey, Violentmonkey and the Userscripts app for Safari): `twitch-stall-rescue.user.js`. In Safari, this stays on, unlike the extension. See [Userscript](#userscript).
@@ -125,7 +125,7 @@ In System Settings, go to General > Device Management (Privacy & Security > Prof
 1. Open `chrome://extensions` or `edge://extensions` and turn on Developer mode.
 2. Drag the `.crx` onto the page and choose Add extension.
 
-The browser checks for updates every few hours. To update right away, press Update on the extensions page. On Windows and macOS, keep the policy, or the browser turns the extension off.
+The browser checks for updates every few hours. To update right away, press Update on the extensions page, which needs Developer mode. On Windows and macOS, keep the policy, or the browser turns the extension off.
 
 If the browser blocks it or turns it off on Windows or macOS, open `chrome://policy` or `edge://policy`. If `ExtensionInstallAllowlist` isn't listed there, set the policy again and restart the browser.
 

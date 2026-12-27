@@ -16,7 +16,7 @@ A segment is retried up to three times: after one second without data, then afte
 
 The one-second limit comes from measurements on live streams. Healthy downloads paused for 0.52 seconds at most, and with Twitch's Low Latency setting on, the player has 2 to 3 seconds of video buffered. One second is longer than any healthy pause and leaves time for a retry.
 
-Besides the extension, there's a userscript, for people who use Tampermonkey, Violentmonkey or the Userscripts app for Safari. It's `rescue.js` with a metadata block on top. `scripts/userscript.mjs` makes that block from the extension's manifest. The script has to start before Twitch makes the player's worker, or it does nothing for that player. Userscript managers can start a script late, after the page's own scripts, and then reloading the page gives it another chance. That's most likely in the Userscripts app. In tests on live streams it always started the script in time, but often by only about 0.03 seconds.
+Besides the extension, there's a userscript, for people who use Tampermonkey, Violentmonkey or the Userscripts app for Safari. It's `rescue.js` with a metadata block on top. `scripts/userscript.mjs` makes that block from the extension's manifest. The script has to start before Twitch makes the player's worker, or it does nothing for that player. Userscript managers can start a script late, after the page's own scripts, and then reloading the page gives it another chance. The Userscripts app has the least time to spare. In tests on live streams it always started the script in time, but often by only about 0.03 seconds.
 
 ## Tests
 
@@ -93,19 +93,19 @@ The release workflow writes `updates.json` and `updates.xml` for final releases.
 
 GitHub skips pre-releases at this address, so nobody is updated to one. Until the repository has a final release, the address gives a 404 error, and the README's links to the userscript don't work.
 
-These copies of a pre-release aren't updated to its final release, only to a later one, so their users have to install the final release themselves:
+These copies of a pre-release aren't updated to its final release, only to a later final release, so their users have to install the final release themselves:
 
 - The `.crx`, because the manifest's `version` is `1.2.0` for both `1.2.0-beta.1` and `1.2.0`.
 - The userscript in the Userscripts app, if the final release's version ends in `.0`. The app splits a version at its dots and reads a part that isn't a plain number as 0. That makes `1.2.0-beta.1+abc1234` the same as `1.2.0`.
 
-A pre-release's `.xpi` isn't updated either, because Firefox removes it when it restarts.
+A pre-release's `.xpi` isn't updated either. It's unsigned, so Firefox only loads it until it restarts.
 
 ## Forks
 
 To release from a fork, change these to your own:
 
 - The [secrets](#build-and-release). Make a `CRX_KEY` with `openssl genrsa 2048`.
-- The extension ID in the README and in `macos/allow-crx.mobileconfig`, the profile that lets Chrome and Edge on macOS run the `.crx`. `node scripts/crx.mjs <file>` prints the ID of a `.crx` you've built with your key.
+- The extension ID in the README and in `macos/allow-crx.mobileconfig`, the profile that lets Chrome and Edge on macOS run the `.crx`. `node scripts/crx.mjs <file>` prints the ID of a `.crx`, so make the key and build with it first.
 - `homepage_url` and the Firefox `update_url` and `id` in `extension/manifest.json`. The [addresses the userscript and the `.crx` update from](#updates) are made from `homepage_url`. Mozilla ties each `id` to one account.
 - The identifier of the profile and the app for Safari, `io.github.mahir007.twitch-stall-rescue` in the README, `macos/allow-crx.mobileconfig` and `scripts/safari.mjs`.
 - The links to this repository in the README.
