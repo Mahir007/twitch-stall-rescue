@@ -13,11 +13,11 @@ Download the file for your browser from the [latest release](https://github.com/
 - Firefox: `twitch-stall-rescue.xpi`
 - Chrome and Edge: `twitch-stall-rescue.zip`. There's also a `.crx`, which on Windows and macOS needs administrator rights to set up. See [Installing the crx](#installing-the-crx).
 
-After installing or updating, reload any open Twitch tabs. The extension doesn't update itself.
+After installing or updating, reload any open Twitch tabs. The extension updates itself in Firefox, but not in Chrome or Edge.
 
 ### Firefox
 
-Needs Firefox 142 or later. Open the `.xpi` in Firefox and choose Add. Do the same to update.
+Needs Firefox 142 or later. Open the `.xpi` in Firefox and choose Add.
 
 ### Chrome and Edge
 

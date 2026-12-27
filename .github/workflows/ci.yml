@@ -40,7 +40,7 @@ jobs:
           path: ~/.npm
           key: npm-web-ext-${{ env.WEB_EXT_VERSION }}
       - name: Lint the extension
-        run: npx --yes "web-ext@$WEB_EXT_VERSION" lint --source-dir extension --warnings-as-errors
+        run: npx --yes "web-ext@$WEB_EXT_VERSION" lint --source-dir extension --self-hosted --warnings-as-errors
       - name: Lint the workflows
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
 
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - run: node --test test/rescue.test.mjs test/crx.test.mjs test/release-notes.test.mjs
+      - run: node --test test/rescue.test.mjs test/crx.test.mjs test/release-notes.test.mjs test/updates.test.mjs
 
   build:
     runs-on: ubuntu-latest
