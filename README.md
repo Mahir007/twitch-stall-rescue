@@ -90,7 +90,7 @@ For anything else, open an [issue](https://github.com/Mahir007/twitch-stall-resc
 
 ## Installing the crx
 
-`twitch-stall-rescue.crx`, in the [latest release](https://github.com/Mahir007/twitch-stall-rescue/releases/latest), is the extension packed as one file, for Chrome and Edge 111 or later. Unlike the zip, it updates by itself and doesn't need a folder that stays on your disk.
+`twitch-stall-rescue.crx`, in the [latest release](https://github.com/Mahir007/twitch-stall-rescue/releases/latest), is the extension packed as one file, for Chrome and Edge 111 or later. Unlike the zip, it updates by itself, and you don't have to keep an extracted folder for the browser to load it from.
 
 On Windows and macOS, the browsers block or turn off a `.crx` that isn't from their store, unless a policy, a setting meant for administrators, allows the extension's ID. The ID of Twitch Stall Rescue is `ecapahjpjpecjhlfddgkbabfpinenppe`. With a policy set, the browser says it's managed by your organization and can turn off some settings, such as Secure DNS, until you remove the policy.
 

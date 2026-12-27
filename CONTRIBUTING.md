@@ -16,7 +16,7 @@ A segment is retried up to three times: after one second without data, then afte
 
 The one-second limit comes from measurements on live streams. Healthy downloads paused for 0.52 seconds at most, and with Twitch's Low Latency setting on, the player has 2 to 3 seconds of video buffered. One second is longer than any healthy pause and leaves time for a retry.
 
-There's also a userscript, for people who use Tampermonkey, Violentmonkey or the Userscripts app for Safari. It's `rescue.js` with a metadata block on top. `scripts/userscript.mjs` makes that block from the extension's manifest. The script has to start before Twitch makes the player's worker, or it does nothing for that player until the page is reloaded. Userscript managers can start a script late, after the page's own scripts. In tests on live streams they always started it in time, but the Userscripts app often by only about 0.03 seconds.
+Besides the extension, there's a userscript, for people who use Tampermonkey, Violentmonkey or the Userscripts app for Safari. It's `rescue.js` with a metadata block on top. `scripts/userscript.mjs` makes that block from the extension's manifest. The script has to start before Twitch makes the player's worker, or it does nothing for that player. Userscript managers can start a script late, after the page's own scripts, and then reloading the page gives it another chance. That's most likely in the Userscripts app. In tests on live streams it always started the script in time, but often by only about 0.03 seconds.
 
 ## Tests
 
@@ -26,7 +26,7 @@ The unit tests cover the extension's script, the `.crx` packing, the userscript'
 node --test test/rescue.test.mjs test/crx.test.mjs test/release-notes.test.mjs test/updates.test.mjs test/userscript.test.mjs
 ```
 
-The browser test starts a local server that stands in for twitch.tv, then loads the extension in Chrome, Edge and Firefox with a temporary profile, and in Safari through `safaridriver`. It needs `openssl` for the server's certificate. In a POSIX shell, such as Git Bash on Windows:
+The browser test starts a local server that stands in for twitch.tv, then loads the extension in Chrome, Edge and Firefox with a temporary profile, and tests the script in Safari through `safaridriver`. It needs `openssl` for the server's certificate. In a POSIX shell, such as Git Bash on Windows:
 
 ```sh
 CHROME=google-chrome EDGE=microsoft-edge FIREFOX=firefox node --test test/browser.test.mjs
@@ -44,7 +44,7 @@ Run `SAFARI=safaridriver node --test test/browser.test.mjs`, then remove the lin
 
 Safari asks for permission before an extension runs on a site, and `safaridriver` can't give it. So the test checks that Safari accepts the extension, then tests `rescue.js` as part of the page instead of through the extension.
 
-No test runs the userscript in a userscript manager. After changing its metadata, [build](#build-and-release) it, turn off the extension and install the `.user.js` from `dist` in Tampermonkey, Violentmonkey and the Userscripts app. Then open a live stream, choose the player's worker in the console's list of contexts and run `fetch.toString()`. If the script started in time, the result contains `isVideo`.
+No test runs the userscript in a userscript manager. After changing its metadata, [build](#build-and-release) it, turn off the extension and install the `.user.js` from `dist` in Tampermonkey, Violentmonkey and the Userscripts app. Then open a live stream, choose the player's worker in the console's list of contexts and run `fetch.toString()`. If the script started in time, the result contains `isVideo`. If no context gives that result, it started too late or didn't run.
 
 The tests don't play Twitch itself, so watch a live stream before a release, in Safari too, and check that it plays as usual.
 
@@ -89,14 +89,14 @@ Each installed copy that can update has a fixed address, `https://github.com/<ow
 | `.crx` | `updates.xml`, with the version and where the `.crx` is | The `update_url` that the build adds to the manifest in the `.crx` |
 | Userscript | `twitch-stall-rescue.user.js`, with its version in `@version` | `@updateURL` and `@downloadURL` in its metadata |
 
-The release workflow writes `updates.json` and `updates.xml` for final releases. An update of the `.crx` has to be signed with the same `CRX_KEY` as the installed copy.
+The release workflow writes `updates.json` and `updates.xml` for final releases. An update of the `.crx` has to be signed with the same key as the installed copy, the [`CRX_KEY` secret](#build-and-release).
 
 GitHub skips pre-releases at this address, so nobody is updated to one. Until the repository has a final release, the address gives a 404 error, and the README's links to the userscript don't work.
 
 These copies of a pre-release aren't updated to its final release, only to a later one, so their users have to install the final release themselves:
 
-- The `.crx`, because both have the same `version`.
-- The userscript in the Userscripts app, if the final release's version ends in `.0`. The app reads the `0-beta` in `1.2.0-beta.1` as 0, so it takes that for `1.2.0`.
+- The `.crx`, because the manifest's `version` is `1.2.0` for both `1.2.0-beta.1` and `1.2.0`.
+- The userscript in the Userscripts app, if the final release's version ends in `.0`. The app splits a version at its dots and reads a part that isn't a plain number as 0. That makes `1.2.0-beta.1+abc1234` the same as `1.2.0`.
 
 ## Forks
 
