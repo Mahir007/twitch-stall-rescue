@@ -12,7 +12,7 @@ export function userscript({ manifest, version, code }) {
     ["license", "MIT"],
     ["homepageURL", home],
     ["supportURL", `${home}/issues`],
-    ["icon", `${home.replace("github.com", "raw.githubusercontent.com")}/main/extension/icons/48.png`],
+    ["icon", `${home.replace("github.com", "raw.githubusercontent.com")}/main/extension/icons/128.png`],
     ...matches.map((match) => ["match", match]),
     ["run-at", "document-start"],
     // The script has to replace the page's own Worker. "none" keeps Tampermonkey in the page,
