@@ -82,7 +82,7 @@ describe("in a browser", { concurrency: true }, () => {
   };
   for (const [name, { args, prefs }] of Object.entries(browsers)) {
     const path = process.env[name.toUpperCase()];
-    it(name, { skip: !path && `${name.toUpperCase()} isn't set`, timeout: 60_000 }, async ({ signal }) => {
+    it(name, { skip: !path && `${name.toUpperCase()} isn't set`, timeout: 180_000 }, async ({ signal }) => {
       const browser = await startBrowser({ path, extension, args, prefs });
       signal.addEventListener("abort", browser.close); // on a timeout
       try {

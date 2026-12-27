@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>Twitch Stall Rescue</title>
+  <clipPath id="buoy"><path d="M29 9H99L117 27V83L99 101H61.3L49 112.2V101H29L11 83V27Z"/></clipPath>
+  <path fill="#18181b" d="M26 2H102L124 24V86L102 108H64L42 128V108H26L4 86V24Z"/>
+  <g clip-path="url(#buoy)">
+    <path fill="#9146ff" d="M0 0H128V128H0Z"/>
+    <path fill="#fff" d="M64 55 131.8 97.4 106.4 122.8ZM64 55 21.6 122.8 -3.8 97.4ZM64 55 -3.8 12.6 21.6 -12.8ZM64 55 106.4 -12.8 131.8 12.6Z"/>
+  </g>
+  <path fill="#18181b" d="M42 28H86L97 39V71L86 82H42L31 71V39Z"/>
+  <path fill="#fff" d="M46 41H56V69H46ZM72 41H82V69H72Z"/>
+</svg>
