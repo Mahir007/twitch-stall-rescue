@@ -6,40 +6,21 @@ Users get the extension for Safari in an app, because Safari removes a temporary
 
 ## How it works
 
-Live video comes in segments, files with a few seconds of video each. Sometimes a segment's download goes silent, and the player freezes while it waits. Twitch's player calls `fetch()` in a web worker made from a blob, where a content script can't run. So `extension/rescue.js` runs in the page before Twitch's scripts, replaces `Worker`, and adds its own `fetch()` to the start of the worker's code. The replacement passes everything through except GET requests for live video segments, which `isVideo()` recognises by their URL.
-
-When a segment gets no data for one second, it's requested again. The first request stays open meanwhile, because its data can start arriving again. The new request starts from the beginning of the segment, and the bytes the player already has are skipped. Whichever request brings new bytes first is kept and the others are closed.
-
-A segment is retried up to three times: after one second without data, then after two more and four more. All of a player's segments together get at most 12 retries a minute, so a bad network doesn't cause a flood of requests. At either limit, the requests already open stay open.
-
-The one-second limit comes from measurements on live streams. Healthy downloads paused for 0.52 seconds at most, and with Twitch's Low Latency setting on, the player has 2 to 3 seconds of video buffered. One second is longer than any healthy pause and leaves time for a retry.
+Live video comes in segments, files with a few seconds of video each. Sometimes a segment's download goes silent, and the player freezes while it waits. Twitch's player calls `fetch()` in a web worker made from a blob, where a content script can't run. So `extension/rescue.js` runs in the page before Twitch's scripts, replaces `Worker`, and adds its own `fetch()` to the start of the worker's code. The new `fetch()` passes everything through except GET requests for live video segments, which `isVideo()` recognises by their URL.
 
 The `install()` function in `rescue.js` replaces `fetch()`. It's copied into the worker as text, so it can't use anything outside itself.
 
-There's also a userscript, for people who use Tampermonkey, Violentmonkey or the Userscripts app for Safari. It's `rescue.js` with a metadata block on top. `scripts/userscript.mjs` makes that block from the extension's manifest. These managers can start a script after the page's own scripts. If it starts after Twitch has made the player's worker, it does nothing for that player until the page is reloaded. That didn't happen in tests on live streams, but the Userscripts app was often only about 0.03 seconds ahead of the worker.
+When a segment gets no data for one second, it's requested again. The first request stays open meanwhile, because its data can start arriving again. The new request starts from the beginning of the segment, and the bytes the player already has are skipped. Whichever request brings new bytes first is kept and the others are closed. If the kept one goes silent too, the segment is requested again.
 
-## Logo
+A segment is retried up to three times: after one second without data, then after another two seconds, then after another four. All of a player's segments together get at most 12 retries a minute, so a bad network doesn't cause a flood of requests. At either limit, the requests already open stay open.
 
-The logo is `logo.svg`. Chrome doesn't accept SVG icons, so `extension/icons` has PNG exports of it, named after their size in pixels: `16.png`, `32.png`, `48.png` and `128.png`. After changing the logo, export all four with a transparent background. The logo is drawn on a 16-unit grid, so its straight edges stay sharp at these sizes.
+The one-second limit comes from measurements on live streams. Healthy downloads paused for 0.52 seconds at most, and with Twitch's Low Latency setting on, the player has 2 to 3 seconds of video buffered. One second is longer than any healthy pause and leaves time for a retry.
 
-The app for Safari has two icons, drawn from the same shapes on a rounded tile: `safari/AppIcon.icon` for macOS 26 and later, and `safari/AppIcon.svg` for older versions. After changing the logo, change the shapes in both and compile them on a Mac. Commit the compiled files too, since the build copies them into the app.
-
-`AppIcon.icon` is a folder that Icon Composer can open. macOS uses it to draw the light, dark, clear and tinted styles of the icon. Its `Assets` folder has an SVG for each part: `frame.svg` is the purple speech bubble with a hole for the white part, `inside.svg` is the white part and `ring.svg` is the buoy. Compile it with Xcode 26 or later (the command line tools alone don't have `actool`), then replace `safari/Assets.car` with `out/Assets.car`:
-
-```sh
-mkdir out
-xcrun actool safari/AppIcon.icon --compile out --app-icon AppIcon --platform macosx --minimum-deployment-target 26.0 --output-partial-info-plist out/partial.plist
-```
-
-Export `AppIcon.svg` with a transparent background to a folder named `AppIcon.iconset`: 16, 32, 128, 256 and 512 pixels wide as `icon_16x16.png` and so on, and each at twice the size as `icon_16x16@2x.png` and so on. Then run:
-
-```sh
-iconutil -c icns AppIcon.iconset -o safari/AppIcon.icns
-```
+There's also a userscript, for people who use Tampermonkey, Violentmonkey or the Userscripts app for Safari. It's `rescue.js` with a metadata block on top. `scripts/userscript.mjs` makes that block from the extension's manifest. It has to start before Twitch makes the player's worker, or it does nothing for that player until the page is reloaded. Userscript managers can start a script late, after the page's own scripts. In tests on live streams they always started it in time, but the Userscripts app often by only about 0.03 seconds.
 
 ## Tests
 
-The unit tests cover the extension's script, the `.crx` packing, the userscript's metadata, the release notes and `updates.json`, the file Firefox finds updates with. They need Node 26 and Git:
+The unit tests cover the extension's script, the `.crx` packing, the userscript's metadata, `updates.json` (the file Firefox finds updates with) and the release notes. They need Node 26 and Git:
 
 ```sh
 node --test test/rescue.test.mjs test/crx.test.mjs test/release-notes.test.mjs test/updates.test.mjs test/userscript.test.mjs
@@ -63,7 +44,7 @@ Run `SAFARI=safaridriver node --test test/browser.test.mjs`, then remove the lin
 
 Safari asks for permission before an extension runs on a site, and `safaridriver` can't give it. So the test checks that Safari accepts the extension, then tests `rescue.js` as part of the page instead of through the extension.
 
-No test runs the userscript in a userscript manager. After changing its metadata, [build](#build-and-release) it, turn off the extension and install the `.user.js` in Tampermonkey, Violentmonkey and the Userscripts app. Then run `Worker.toString()` in the console on twitch.tv. If the script is running, the result doesn't contain `[native code]`, because the script has replaced `Worker`.
+No test runs the userscript in a userscript manager. After changing its metadata, [build](#build-and-release) it, turn off the extension and install the `.user.js` from `dist` in Tampermonkey, Violentmonkey and the Userscripts app. Then open a live stream, choose the player's worker in the console's list of contexts and run `fetch.toString()`. If the script started in time, the result contains `isVideo`.
 
 The tests don't play Twitch itself, so watch a live stream before a release, in Safari too, and check that it plays as usual.
 
@@ -83,13 +64,57 @@ The release workflow needs these repository secrets, and stops before it builds 
 
 | Secret | What it is |
 | --- | --- |
-| `CRX_KEY` | The RSA private key that signs the `.crx`, as PEM. For a fork, make one with `openssl genrsa 2048` |
-| `AMO_API_KEY`, `AMO_API_SECRET` | The JWT issuer and secret from [addons.mozilla.org](https://addons.mozilla.org/developers/addon/api/key/), which sign the `.xpi` |
+| `CRX_KEY` | The RSA private key that signs the `.crx`, as PEM |
+| `AMO_API_KEY`, `AMO_API_SECRET` | The JWT issuer and secret from [addons.mozilla.org](https://addons.mozilla.org/developers/addon/api/key/) (AMO), which sign the `.xpi` |
 
-The extension ID in Chrome and Edge comes from `CRX_KEY`, so keep a copy. With a new key, including a fork's, everyone has to install the extension again, and the ID has to change in the README and in `macos/allow-crx.mobileconfig`, the profile that lets Chrome and Edge on macOS run the `.crx`. `node scripts/crx.mjs <file>` prints a `.crx` file's ID.
+The extension ID in Chrome and Edge comes from `CRX_KEY`, so keep a copy. With a new key the ID changes, and everyone has to install the extension again.
 
 The workflow has Mozilla sign final releases, without listing them on its add-ons site. Pre-releases aren't sent, because Mozilla accepts each `version` once and a pre-release has the same one as its final release. A pre-release's `.xpi`, or one you build yourself, can only be installed with Load Temporary Add-on, which lasts until Firefox restarts.
 
-For a final release, the workflow also writes `updates.json`, which tells Firefox the version and where its `.xpi` is. Installed copies look for it in the latest release, at the `update_url` in `extension/manifest.json`. In a fork, change `update_url` to your repository, and the `id` above it, because Mozilla ties each `id` to one account.
+## Updates
 
-The userscript's `@version` is the full version, such as `1.2.0-beta.1+abc1234`. Userscript managers look for updates in the latest release, at an address made from `homepage_url` in the manifest, so change that in a fork. The Userscripts app splits a version at its dots and counts a part that isn't a plain number, such as `0-beta`, as 0. So it doesn't update `1.2.0-beta.1` to `1.2.0`, only to a later version.
+| Installed as | How it gets a new release |
+| --- | --- |
+| `.xpi` in Firefox | Firefox checks about once a day and installs it |
+| Userscript in Tampermonkey or Violentmonkey | The manager checks about once a day and installs it |
+| Userscript in the Userscripts app | The user presses Check Updates |
+| `.zip`, `.crx` or the app for Safari | The user downloads and installs it again |
+
+Firefox and the userscript managers look at a fixed address, `https://github.com/<owner>/<repository>/releases/latest/download/<file>`. GitHub redirects it to the file in the newest final release. If the version there is higher than the installed one, they offer or install it. You only have to publish the release.
+
+GitHub skips pre-releases at this address, so nobody is updated to one. Until the repository has a final release, the address gives a 404 error, including for the download links in the README.
+
+For Firefox, the address is `update_url` in `extension/manifest.json`, and the file is `updates.json`. The release workflow writes that file for a final release, with the version and where the signed `.xpi` is.
+
+For the userscript, the address is in the `@updateURL` and `@downloadURL` lines of its metadata, and the file is the `.user.js` itself, which has its version in `@version`. That's the full version, such as `1.2.0-beta.1+abc1234`.
+
+Tampermonkey and Violentmonkey update a pre-release of the userscript to its final release. The Userscripts app doesn't if the final release ends in `.0`. It reads anything that isn't a plain number, such as the `0-beta` in `1.2.0-beta.1`, as 0. So `1.2.0-beta.1` looks the same as `1.2.0`, and the app waits for a later version, such as `1.2.1`.
+
+## Forks
+
+To release from a fork, change these to your own:
+
+- The [secrets](#build-and-release). Make a `CRX_KEY` with `openssl genrsa 2048`.
+- The extension ID in the README and in `macos/allow-crx.mobileconfig`, the profile that lets Chrome and Edge on macOS run the `.crx`. `node scripts/crx.mjs <file>` prints the ID of a `.crx` you've built with your key.
+- `homepage_url`, `update_url` and the Firefox `id` in `extension/manifest.json`. The [address the userscript updates from](#updates) is made from `homepage_url`. Mozilla ties each `id` to one account.
+- The identifier of the profile and the app for Safari, `io.github.mahir007.twitch-stall-rescue` in the README, `macos/allow-crx.mobileconfig` and `scripts/safari.mjs`.
+- The links to this repository in the README.
+
+## Logo
+
+The logo, `logo.svg`, is a purple and white speech bubble with a lifebuoy in it. Chrome doesn't accept SVG icons, so `extension/icons` has PNG exports of it, named after their size in pixels: `16.png`, `32.png`, `48.png` and `128.png`. After changing the logo, export all four with a transparent background. The logo is drawn on a 16-unit grid, so its straight edges stay sharp at these sizes.
+
+The app for Safari has two icons, drawn from the same shapes on a rounded tile: `safari/AppIcon.icon` for macOS 26 and later, and `safari/AppIcon.svg` for older versions. After changing the logo, change the shapes in both and compile them on a Mac. Commit the compiled files, `safari/Assets.car` and `safari/AppIcon.icns`, too, since the build copies them into the app.
+
+`AppIcon.icon` is a folder that Icon Composer can open. macOS uses it to draw the light, dark, clear and tinted styles of the icon. Its `Assets` folder has an SVG for each part: `frame.svg` is the purple speech bubble with a hole for the white part, `inside.svg` is the white part and `ring.svg` is the lifebuoy. Compile it with Xcode 26 or later (the command line tools alone don't have `actool`), then replace `safari/Assets.car` with `dist/icon/Assets.car`:
+
+```sh
+mkdir -p dist/icon
+xcrun actool safari/AppIcon.icon --compile dist/icon --app-icon AppIcon --platform macosx --minimum-deployment-target 26.0 --output-partial-info-plist dist/icon/partial.plist
+```
+
+Export `AppIcon.svg` with a transparent background to a folder named `AppIcon.iconset`: 16, 32, 128, 256 and 512 pixels wide as `icon_16x16.png` and so on, and each at twice the size as `icon_16x16@2x.png` and so on. Then run:
+
+```sh
+iconutil -c icns AppIcon.iconset -o safari/AppIcon.icns
+```

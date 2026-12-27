@@ -4,7 +4,7 @@
 
 A browser extension for Twitch streams that freeze because a connection goes silent. Some routers lose track of open connections: no more data arrives, but the browser isn't told and keeps waiting. The Low Latency option in Twitch's player settings makes the freezes worse, because less video is buffered.
 
-When a video download gets no data for a second, the extension retries it: it requests the same piece of video over a new connection and gives the player the part it's missing. It works in Chrome, Edge, Firefox and Safari. There's also a userscript that does the same.
+When a video download gets no data for a second, the extension retries it: it requests the same piece of video over a new connection and gives the player the part it's missing. It works in Chrome, Edge, Firefox and Safari. There's also a [userscript](#userscript) that does the same.
 
 ## Install
 
@@ -13,9 +13,9 @@ Download the file for your browser from the [latest release](https://github.com/
 - Firefox: `twitch-stall-rescue.xpi`
 - Chrome and Edge: `twitch-stall-rescue.zip`. There's also a `.crx`, which on Windows and macOS needs administrator rights to set up. See [Installing the crx](#installing-the-crx).
 - Safari: `twitch-stall-rescue-safari.zip`. You have to turn the extension on again each time you open Safari. See [Safari](#safari).
-- Userscript managers (Tampermonkey, Violentmonkey and Userscripts): `twitch-stall-rescue.user.js`. In Safari, this stays on, unlike the extension. See [Userscript](#userscript).
+- Userscript managers (Tampermonkey, Violentmonkey and the Userscripts app for Safari): `twitch-stall-rescue.user.js`. In Safari, this stays on, unlike the extension. See [Userscript](#userscript).
 
-After installing or updating, reload any open Twitch tabs. The extension updates itself in Firefox, but not in the other browsers. Tampermonkey and Violentmonkey update the userscript by themselves. In the Userscripts app, you check for updates yourself.
+After installing or updating, reload any open Twitch tabs. Firefox updates the extension by itself, and Tampermonkey and Violentmonkey do the same for the userscript. For everything else, the sections below say how to update.
 
 ### Firefox
 
@@ -42,13 +42,13 @@ Needs Safari 18 or later on macOS 13 or later. The extension comes in an app tha
 5. In the Extensions tab, turn on Twitch Stall Rescue.
 6. Open twitch.tv, click the extension's button next to the address bar and choose Always Allow on This Website.
 
-When Safari quits, it stops allowing unsigned extensions and turns Twitch Stall Rescue off. The next time you open Safari, repeat steps 4 and 5, and step 6 if there's a warning sign on the extension's button. Closing Safari's windows doesn't quit it. To avoid this, use the [userscript](#userscript).
+When Safari quits, it stops allowing unsigned extensions and turns Twitch Stall Rescue off. The next time you open Safari, repeat steps 4 and 5, and step 6 if there's a warning sign on the extension's button. Closing Safari's windows doesn't quit it. The [userscript](#userscript) doesn't have to be turned on again.
 
 To update, quit Safari, replace the app with the new version and follow the steps again, except step 3. To uninstall, delete the app.
 
 ### Userscript
 
-A userscript is a script that another extension, called a userscript manager, runs on a website. If you use this one, turn off the Twitch Stall Rescue extension, because together they can send too many retries.
+A userscript is a script that another extension, called a userscript manager, runs on a website. If you use the Twitch Stall Rescue userscript, turn off the extension, because together they can send too many retries.
 
 In Chrome, Edge and Firefox:
 
@@ -63,7 +63,9 @@ In Safari on a Mac, the manager is an app called [Userscripts](https://apps.appl
 3. Click the Userscripts button next to the address bar, then the folder button. Move the file to the folder that opens.
 4. Go back to Safari and open twitch.tv. Click the Userscripts button and choose Always Allow on This Website.
 
-To update the script, click the Userscripts button, then the cloud button, and choose Check Updates.
+To update the script in Safari, click the Userscripts button, then the cloud button, and choose Check Updates.
+
+The script hasn't been tested on an iPhone or iPad.
 
 ## What it does and doesn't do
 
@@ -82,7 +84,7 @@ Open the browser's developer tools (F12, or Cmd+Option+I on a Mac; in Safari, fi
 
 ### Twitch doesn't load or play
 
-Turn this extension off and reload the page. If Twitch then works, another extension that changes the player, such as an ad blocker made for Twitch, may be clashing with it. Turn off the other extension, turn this one back on and reload.
+Turn Twitch Stall Rescue off and reload the page. If Twitch then works, another extension that changes the player, such as an ad blocker made for Twitch, may be clashing with it. Turn off the other extension, turn Twitch Stall Rescue back on and reload.
 
 For anything else, open an [issue](https://github.com/Mahir007/twitch-stall-rescue/issues).
 
