@@ -11,7 +11,7 @@ When a video download gets no data for a second, the extension retries it: it re
 Download the file for your browser from the [latest release](https://github.com/Mahir007/twitch-stall-rescue/releases/latest):
 
 - Firefox: `twitch-stall-rescue.xpi`
-- Chrome and Edge: `twitch-stall-rescue.zip`. There's also a `.crx`, which updates by itself. On Windows and macOS it needs administrator rights to set up. See [Installing the crx](#installing-the-crx).
+- Chrome and Edge: `twitch-stall-rescue.zip`. See [Chrome and Edge](#chrome-and-edge). There's also a `.crx`, which updates by itself. On Windows and macOS it needs administrator rights to set up. See [Installing the crx](#installing-the-crx).
 - Safari: `twitch-stall-rescue-safari.zip`. You have to turn the extension on again each time you open Safari. See [Safari](#safari).
 - Userscript managers (Tampermonkey, Violentmonkey and the Userscripts app for Safari): `twitch-stall-rescue.user.js`. In Safari, this stays on, unlike the extension. See [Userscript](#userscript).
 

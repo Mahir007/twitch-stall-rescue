@@ -98,6 +98,8 @@ These copies of a pre-release aren't updated to its final release, only to a lat
 - The `.crx`, because the manifest's `version` is `1.2.0` for both `1.2.0-beta.1` and `1.2.0`.
 - The userscript in the Userscripts app, if the final release's version ends in `.0`. The app splits a version at its dots and reads a part that isn't a plain number as 0. That makes `1.2.0-beta.1+abc1234` the same as `1.2.0`.
 
+A pre-release's `.xpi` isn't updated either, because Firefox removes it when it restarts.
+
 ## Forks
 
 To release from a fork, change these to your own:
