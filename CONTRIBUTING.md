@@ -16,11 +16,11 @@ A segment is retried up to three times: after one second without data, then afte
 
 The one-second limit comes from measurements on live streams. Healthy downloads paused for 0.52 seconds at most, and with Twitch's Low Latency setting on, the player has 2 to 3 seconds of video buffered. One second is longer than any healthy pause and leaves time for a retry.
 
-There's also a userscript, for people who use Tampermonkey, Violentmonkey or the Userscripts app for Safari. It's `rescue.js` with a metadata block on top. `scripts/userscript.mjs` makes that block from the extension's manifest. It has to start before Twitch makes the player's worker, or it does nothing for that player until the page is reloaded. Userscript managers can start a script late, after the page's own scripts. In tests on live streams they always started it in time, but the Userscripts app often by only about 0.03 seconds.
+There's also a userscript, for people who use Tampermonkey, Violentmonkey or the Userscripts app for Safari. It's `rescue.js` with a metadata block on top. `scripts/userscript.mjs` makes that block from the extension's manifest. The script has to start before Twitch makes the player's worker, or it does nothing for that player until the page is reloaded. Userscript managers can start a script late, after the page's own scripts. In tests on live streams they always started it in time, but the Userscripts app often by only about 0.03 seconds.
 
 ## Tests
 
-The unit tests cover the extension's script, the `.crx` packing, the userscript's metadata, `updates.json` (the file Firefox finds updates with) and the release notes. They need Node 26 and Git:
+The unit tests cover the extension's script, the `.crx` packing, the userscript's metadata, `updates.json` and `updates.xml` (the files browsers find updates with) and the release notes. They need Node 26 and Git:
 
 ```sh
 node --test test/rescue.test.mjs test/crx.test.mjs test/release-notes.test.mjs test/updates.test.mjs test/userscript.test.mjs
@@ -76,19 +76,27 @@ The workflow has Mozilla sign final releases, without listing them on its add-on
 | Installed as | How it gets a new release |
 | --- | --- |
 | `.xpi` in Firefox | Firefox checks about once a day and installs it |
+| `.crx` in Chrome or Edge | The browser checks every few hours and installs it |
 | Userscript in Tampermonkey or Violentmonkey | The manager checks about once a day and installs it |
 | Userscript in the Userscripts app | The user presses Check Updates |
-| `.zip`, `.crx` or the app for Safari | The user downloads and installs it again |
+| `.zip` or the app for Safari | The user downloads and installs it again |
 
-Firefox and the userscript managers look at a fixed address, `https://github.com/<owner>/<repository>/releases/latest/download/<file>`. GitHub redirects it to the file in the newest final release. If the version there is higher than the installed one, they offer or install it. You only have to publish the release.
+Each installed copy that can update has a fixed address, `https://github.com/<owner>/<repository>/releases/latest/download/<file>`. GitHub redirects it to the file in the newest final release, and a version there that's higher than the installed one is an update.
 
-GitHub skips pre-releases at this address, so nobody is updated to one. Until the repository has a final release, the address gives a 404 error, including for the download links in the README.
+| Installed as | File at the address | Where the copy has the address |
+| --- | --- | --- |
+| `.xpi` | `updates.json`, with the version and where the `.xpi` is | The Firefox `update_url` in `extension/manifest.json` |
+| `.crx` | `updates.xml`, with the version and where the `.crx` is | The `update_url` that the build adds to the manifest in the `.crx` |
+| Userscript | `twitch-stall-rescue.user.js`, with its version in `@version` | `@updateURL` and `@downloadURL` in its metadata |
 
-For Firefox, the address is `update_url` in `extension/manifest.json`, and the file is `updates.json`. The release workflow writes that file for a final release, with the version and where the signed `.xpi` is.
+The release workflow writes `updates.json` and `updates.xml` for final releases. An update of the `.crx` has to be signed with the same `CRX_KEY` as the installed copy.
 
-For the userscript, the address is in the `@updateURL` and `@downloadURL` lines of its metadata, and the file is the `.user.js` itself, which has its version in `@version`. That's the full version, such as `1.2.0-beta.1+abc1234`.
+GitHub skips pre-releases at this address, so nobody is updated to one. Until the repository has a final release, the address gives a 404 error, and the README's links to the userscript don't work.
 
-Tampermonkey and Violentmonkey update a pre-release of the userscript to its final release. The Userscripts app doesn't if the final release ends in `.0`. It reads anything that isn't a plain number, such as the `0-beta` in `1.2.0-beta.1`, as 0. So `1.2.0-beta.1` looks the same as `1.2.0`, and the app waits for a later version, such as `1.2.1`.
+These copies of a pre-release aren't updated to its final release, only to a later one, so their users have to install the final release themselves:
+
+- The `.crx`, because both have the same `version`.
+- The userscript in the Userscripts app, if the final release's version ends in `.0`. The app reads the `0-beta` in `1.2.0-beta.1` as 0, so it takes that for `1.2.0`.
 
 ## Forks
 
@@ -96,7 +104,7 @@ To release from a fork, change these to your own:
 
 - The [secrets](#build-and-release). Make a `CRX_KEY` with `openssl genrsa 2048`.
 - The extension ID in the README and in `macos/allow-crx.mobileconfig`, the profile that lets Chrome and Edge on macOS run the `.crx`. `node scripts/crx.mjs <file>` prints the ID of a `.crx` you've built with your key.
-- `homepage_url`, `update_url` and the Firefox `id` in `extension/manifest.json`. The [address the userscript updates from](#updates) is made from `homepage_url`. Mozilla ties each `id` to one account.
+- `homepage_url` and the Firefox `update_url` and `id` in `extension/manifest.json`. The [addresses the userscript and the `.crx` update from](#updates) are made from `homepage_url`. Mozilla ties each `id` to one account.
 - The identifier of the profile and the app for Safari, `io.github.mahir007.twitch-stall-rescue` in the README, `macos/allow-crx.mobileconfig` and `scripts/safari.mjs`.
 - The links to this repository in the README.
 

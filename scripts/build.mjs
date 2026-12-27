@@ -22,15 +22,20 @@ manifest.version_name = version;
 const name = "dist/twitch-stall-rescue";
 const time = git("log", "-1", "--format=%cI");
 mkdirSync("dist", { recursive: true });
-// Without autocrlf=false, Git on Windows would pack CRLF line endings.
-git("-c", "core.autocrlf=false", "archive", "--format=zip", "-9", `--mtime=${time}`, `--output=${name}.zip`,
-  `--add-virtual-file=manifest.json:${JSON.stringify(manifest, null, 2)}\n`,
-  `--add-virtual-file=LICENSE:${git("show", "HEAD:LICENSE")}\n`,
-  "HEAD:extension", ":!manifest.json");
+function pack(manifest) {
+  // Without autocrlf=false, Git on Windows would pack CRLF line endings.
+  git("-c", "core.autocrlf=false", "archive", "--format=zip", "-9", `--mtime=${time}`, `--output=${name}.zip`,
+    `--add-virtual-file=manifest.json:${JSON.stringify(manifest, null, 2)}\n`,
+    `--add-virtual-file=LICENSE:${git("show", "HEAD:LICENSE")}\n`,
+    "HEAD:extension", ":!manifest.json");
+  return readFileSync(`${name}.zip`);
+}
 
-const zip = readFileSync(`${name}.zip`);
+// Only a .crx can use update_url. Browsers don't update an unpacked zip.
+const crxZip = pack({ ...manifest, update_url: `${manifest.homepage_url}/releases/latest/download/updates.xml` });
+const zip = pack(manifest); // replaces the .crx one
 if (!process.env.CRX_KEY) console.warn("CRX_KEY isn't set, so the .crx gets a different extension ID in every build.");
-const crx = packCrx(zip, process.env.CRX_KEY || generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey);
+const crx = packCrx(crxZip, process.env.CRX_KEY || generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey);
 writeFileSync(`${name}.crx`, crx);
 writeFileSync(`${name}.xpi`, zip); // Mozilla signs it in release.yml
 writeFileSync(`${name}.user.js`, userscript({ manifest, version, code: git("show", "HEAD:extension/rescue.js") }));

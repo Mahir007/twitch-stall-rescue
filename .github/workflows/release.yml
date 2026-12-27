@@ -73,8 +73,8 @@ jobs:
           unzip -l dist/twitch-stall-rescue.xpi | grep META-INF/mozilla.rsa
           cd dist
           sha256sum twitch-stall-rescue.xpi > twitch-stall-rescue.xpi.sha256
-      - name: Write the file Firefox finds updates with
-        run: node scripts/updates.mjs "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" dist/twitch-stall-rescue.xpi > dist/updates.json
+      - name: Write the files browsers find updates with
+        run: node scripts/updates.mjs "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" dist
       - uses: actions/upload-artifact@v7
         with:
           name: release
