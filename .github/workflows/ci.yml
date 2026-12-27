@@ -56,7 +56,7 @@ jobs:
       - run: node --test test/rescue.test.mjs test/crx.test.mjs test/release-notes.test.mjs test/updates.test.mjs
 
   build:
-    runs-on: ubuntu-latest
+    runs-on: xcode-27 # the app for Safari needs macOS, and macos-latest can have no free runner for over 15 minutes
     timeout-minutes: 10
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -88,7 +88,7 @@ jobs:
             echo '| Archive | Size | SHA-256 |'
             echo '| --- | --- | --- |'
             for file in *.zip *.crx *.xpi; do
-              echo "| $file | $(stat -c %s "$file") B | \`$(cut -d ' ' -f 1 "$file.sha256")\` |"
+              echo "| $file | $(($(wc -c < "$file"))) B | \`$(cut -d ' ' -f 1 "$file.sha256")\` |"
             done
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
@@ -97,6 +97,33 @@ jobs:
           path: dist
           retention-days: 1
           if-no-files-found: error
+      - name: Extract the app for Safari and run both halves of it
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          ditto -xk dist/twitch-stall-rescue-safari.zip /Applications
+          app='/Applications/Twitch Stall Rescue.app'
+          codesign --verify --deep --strict "$app"
+          for arch in arm64 x86_64; do
+            [ "$(arch "-$arch" "$app/Contents/MacOS/Twitch Stall Rescue" --version)" = "$VERSION" ]
+          done
+      - name: Check that macOS finds the extension when the app opens
+        run: |
+          open '/Applications/Twitch Stall Rescue.app'
+          for _ in {1..30}; do
+            pluginkit -m -p com.apple.Safari.web-extension | grep twitch-stall-rescue && exit
+            sleep 1
+          done
+          exit 1
+      - name: Run the extension in Safari
+        env:
+          SAFARI: safaridriver
+          EXTENSION: /Applications/Twitch Stall Rescue.app/Contents/PlugIns/Twitch Stall Rescue Extension.appex/Contents/Resources
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          sudo safaridriver --enable
+          echo '127.0.0.1 www.twitch.tv video.ttvnw.net' | sudo tee -a /etc/hosts
+          node --test test/browser.test.mjs
 
   check:
     needs: build

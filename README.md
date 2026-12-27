@@ -4,7 +4,7 @@
 
 A browser extension for Twitch streams that freeze because a connection goes silent. Some routers lose track of open connections: no more data arrives, but the browser isn't told and keeps waiting. The Low Latency option in Twitch's player settings makes the freezes worse, because less video is buffered.
 
-When a video download gets no data for a second, the extension retries it: it requests the same piece of video over a new connection and gives the player the part it's missing. It works in Chrome, Edge and Firefox.
+When a video download gets no data for a second, the extension retries it: it requests the same piece of video over a new connection and gives the player the part it's missing. It works in Chrome, Edge, Firefox and Safari.
 
 ## Install
 
@@ -12,8 +12,9 @@ Download the file for your browser from the [latest release](https://github.com/
 
 - Firefox: `twitch-stall-rescue.xpi`
 - Chrome and Edge: `twitch-stall-rescue.zip`. There's also a `.crx`, which on Windows and macOS needs administrator rights to set up. See [Installing the crx](#installing-the-crx).
+- Safari: `twitch-stall-rescue-safari.zip`. You have to turn the extension on again each time you open Safari. See [Safari](#safari).
 
-After installing or updating, reload any open Twitch tabs. The extension updates itself in Firefox, but not in Chrome or Edge.
+After installing or updating, reload any open Twitch tabs. The extension updates itself in Firefox, but not in the other browsers.
 
 ### Firefox
 
@@ -28,6 +29,21 @@ Needs Chrome or Edge 111 or later.
 3. Choose Load unpacked and select the folder.
 
 To update, replace the files in the folder and press the extension's reload button on the extensions page.
+
+### Safari
+
+Needs Safari 18 or later on macOS 13 or later. The extension comes in an app that isn't signed with a paid Apple developer account, so macOS and Safari ask you to allow it.
+
+1. Extract the zip, move Twitch Stall Rescue to the Applications folder and open it.
+2. macOS says it couldn't verify the app. Choose Done, go to System Settings > Privacy & Security, scroll down and choose Open Anyway. The app only shows steps 3 to 6, so you can close it, but keep it in the Applications folder.
+3. In Safari's settings, open Advanced and turn on Show features for web developers.
+4. In the Developer tab, turn on Allow unsigned extensions.
+5. In the Extensions tab, turn on Twitch Stall Rescue.
+6. Open twitch.tv, click the extension's button next to the address bar and choose Always Allow on This Website.
+
+When Safari quits, it stops allowing unsigned extensions and turns Twitch Stall Rescue off. The next time you open Safari, repeat steps 4 and 5, and step 6 if there's a warning sign on the extension's button. Closing Safari's windows doesn't quit it.
+
+To update, quit Safari, replace the app with the new version and follow the steps again, except step 3. To uninstall, delete the app.
 
 ## What it does and doesn't do
 

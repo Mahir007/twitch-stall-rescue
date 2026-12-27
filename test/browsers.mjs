@@ -1,6 +1,7 @@
-// Starts Chrome (or Edge) and Firefox with a temporary profile and an extension.
+// Starts Chrome (or Edge) and Firefox with a temporary profile, or Safari with an automation session, and an extension.
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -134,5 +135,53 @@ async function startFirefox({ path, extension, args, headless, prefs = {} }) {
   };
 }
 
-export const startBrowser = ({ args = [], headless = true, ...options }) =>
-  (/firefox/i.test(options.path) ? startFirefox : startChrome)({ args, headless, ...options });
+// Safari can't be headless, and its driver only works in the session of the user logged in to the desktop.
+async function startSafari({ path, extension }) {
+  const port = await new Promise((resolve) => {
+    const server = createServer().listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
+  const child = spawn(path, ["-p", port], { stdio: "ignore" });
+  const exited = new Promise((resolve) => child.once("exit", resolve));
+  const failed = new Promise((_, reject) => child.once("error", reject));
+  failed.catch(() => {});
+  const request = async (method, command, body) => {
+    const response = await fetch(`http://localhost:${port}${command}`, {
+      method, signal: AbortSignal.timeout(60_000), body: body && JSON.stringify(body), headers: { "content-type": "application/json" },
+    });
+    const { value } = await response.json();
+    if (!response.ok) throw new Error(`${value.error}: ${value.message}`);
+    return value;
+  };
+  const ready = async () => {
+    while (!(await request("GET", "/status").catch(() => {}))?.ready) await sleep(100);
+  };
+  let session;
+  const send = (command, body) => request("POST", `${session}${command}`, body);
+  const close = async () => {
+    if (session) await request("DELETE", session).catch(() => {});
+    child.kill();
+    await exited;
+  };
+  await Promise.race([ready(), failed]);
+  try {
+    const capabilities = { alwaysMatch: { browserName: "safari", acceptInsecureCerts: true } };
+    session = `/session/${(await request("POST", "/session", { capabilities })).sessionId}`;
+    if (extension) await send("/webextension", { type: "path", path: extension });
+  } catch (error) {
+    await close();
+    throw error;
+  }
+  return {
+    open: (url) => send("/url", { url }),
+    evaluate: (expression) => send("/execute/sync", { script: `return ${expression}`, args: [] }), // waits for promises
+    close,
+  };
+}
+
+export const startBrowser = ({ args = [], headless = true, ...options }) => {
+  const start = /firefox/i.test(options.path) ? startFirefox : /safaridriver/i.test(options.path) ? startSafari : startChrome;
+  return start({ args, headless, ...options });
+};
