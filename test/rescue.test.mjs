@@ -1,4 +1,3 @@
-// Runs the extension script in Node against a local server that goes silent, resets or slows down.
 import assert from "node:assert/strict";
 import { randomBytes, randomInt } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -9,8 +8,8 @@ import vm from "node:vm";
 
 const SCRIPT = readFileSync(process.env.RESCUE_JS ?? new URL("../extension/rescue.js", import.meta.url), "utf8");
 const DATA = randomBytes(400_000);
-const requests = {}; // by piece: { count, open, cacheControl }
-const pieces = {}; // by piece: what the server does with request number n
+const requests = {};
+const pieces = {};
 let port;
 
 const server = http.createServer(async (request, response) => {
@@ -30,7 +29,6 @@ const server = http.createServer(async (request, response) => {
   await pieces[piece](seen.count, response, send);
 });
 
-// A page with the extension loaded, whose requests for Twitch video go to the server above.
 function player({ fetch: pageFetch } = {}) {
   const logs = [];
   const native = (input, init) => fetch(String(input.url ?? input).replace("https://a.hls.ttvnw.net", `http://127.0.0.1:${port}`), init);

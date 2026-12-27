@@ -1,4 +1,3 @@
-// The app that brings the extension to Safari. Its window says how to turn the extension on.
 import SwiftUI
 
 @main

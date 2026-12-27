@@ -1,6 +1,3 @@
-// Packs the committed extension, and its script as a userscript: node scripts/build.mjs [version]
-// CRX_KEY is the private key for the .crx, as PEM. Without it, a throwaway key is used.
-// The app for Safari is only built on macOS.
 import { execFileSync } from "node:child_process";
 import { createHash, generateKeyPairSync } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

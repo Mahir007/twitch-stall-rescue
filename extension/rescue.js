@@ -1,15 +1,11 @@
-// Works around routers and networks that silently drop open connections.
-//
-// Twitch's low latency player downloads each 2-second piece of video while it is still being
-// written. If the connection is dropped without an error, no more data arrives and the player
-// freezes. New connections still work, so when a download goes silent this requests the same piece
-// again, skips the bytes the player already has and carries on from there.
+// Some networks silently drop open connections. The player gets no error, so it waits for the rest of
+// the video and freezes. New connections still work, so this downloads the same piece again.
 (() => {
   // Runs in the page and in the player's web worker, so it can't use anything outside itself.
   function install(scope) {
     const SILENCE_MS = 1000; // healthy downloads never paused for more than about 520 ms
-    const MAX_RETRIES = 3; // for one piece of video
-    const MAX_PER_MINUTE = 12; // for the whole player, so a bad network can't cause a flood
+    const MAX_RETRIES = 3;
+    const MAX_PER_MINUTE = 12; // so a bad network can't cause a flood of requests
     const nativeFetch = scope.fetch;
     const recentRetries = [];
 
@@ -35,11 +31,11 @@
 
     const fetchVideo = (input, init, signal) => new Promise((resolve, reject) => {
       const attempts = new Set();
-      let output; // controller of the stream the player reads
-      let delivered = 0; // bytes passed to the player
+      let output;
+      let delivered = 0;
       let retries = 0;
       let timer;
-      let lastData = performance.now(); // when the player last got new bytes
+      let lastData = performance.now();
       let lastActivity = lastData; // when any attempt last got bytes, new or not
       let finished = false;
 
@@ -56,7 +52,7 @@
       };
       const onAbort = () => fail(signal.reason);
 
-      // Looks at the time of the last bytes when it fires, so chunks don't have to reset the timer.
+      // Checks the time of the last bytes when it fires, so chunks don't have to reset the timer.
       const watch = () => {
         if (retries >= MAX_RETRIES) return;
         const limit = SILENCE_MS * 2 ** retries;
@@ -145,7 +141,7 @@
 
   install(window);
 
-  // The player downloads video in a worker made from a blob. Load the fix there first.
+  // The player downloads video in a worker made from a blob, where content scripts can't run.
   const withFix = (url, options) => {
     if (!String(url).startsWith("blob:") || options?.type === "module") return url;
     try {

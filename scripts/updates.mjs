@@ -1,6 +1,3 @@
-// Writes the files browsers read to find updates: node scripts/updates.mjs <tag> <owner/repo> <folder>
-// The folder has the signed .xpi and the .crx. It gets updates.json, for Firefox, and updates.xml, for Chrome and Edge.
-// Each extension's update_url is where the latest release has its file.
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

@@ -1,4 +1,3 @@
-// Starts Chrome (or Edge) and Firefox with a temporary profile, or Safari with an automation session, and an extension.
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
@@ -15,7 +14,6 @@ const removeProfile = (path) => {
   }
 };
 
-// Matches replies to requests by id. Both browsers use the same message format for that.
 function connection(write) {
   const pending = new Map();
   let nextId = 0;

@@ -34,6 +34,8 @@ CHROME=google-chrome EDGE=microsoft-edge FIREFOX=firefox node --test test/browse
 
 `CHROME`, `EDGE` and `FIREFOX` are commands or full paths, such as `'C:/Program Files/Google/Chrome/Application/chrome.exe'`. A browser you leave out is skipped.
 
+The test loads the `extension` folder. To test something else, set `EXTENSION` to another folder, to an `.xpi` in Firefox, or to `installed` if the browser already has the extension. With a folder, you can also set `VERSION` to check the `version_name` in its manifest.
+
 To test in Safari, run `sudo safaridriver --enable` once. Then add this line to `/etc/hosts`, which sends Safari to the local server when it opens Twitch or its video host:
 
 ```
