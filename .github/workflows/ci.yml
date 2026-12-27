@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md', LICENSE]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: Version to build, without the v
+        required: true
+        type: string
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_call' && !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '26'
+  WEB_EXT_VERSION: 10.10.0
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/cache@v6
+        with:
+          path: ~/.npm
+          key: npm-web-ext-${{ env.WEB_EXT_VERSION }}
+      - name: Lint the extension
+        run: npx --yes "web-ext@$WEB_EXT_VERSION" lint --source-dir extension --warnings-as-errors
+      - name: Lint the workflows
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+
+  # Linux only: the extension is the same on every system, and check runs it in the browsers.
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: node --test test/rescue.test.mjs test/release-notes.test.mjs
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Choose the version
+        id: version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          case "$VERSION" in
+            '') VERSION="0.0.0-dev+${GITHUB_SHA::7}" ;;
+            *-*) VERSION="$VERSION+${GITHUB_SHA::7}" ;;
+          esac
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Build
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          node scripts/build.mjs "$VERSION"
+          cd dist
+          {
+            echo "Version \`$VERSION\`"
+            echo
+            echo '| Archive | Size | SHA-256 |'
+            echo '| --- | --- | --- |'
+            for file in *.zip; do
+              echo "| $file | $(stat -c %s "$file") B | \`$(cut -d ' ' -f 1 "$file.sha256")\` |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: |
+            dist/*.zip
+            dist/*.sha256
+          retention-days: 1
+          if-no-files-found: error
+
+  check:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
+      - name: Extract the archive
+        run: |
+          cd dist
+          sha256sum -c ./*.sha256
+          unzip twitch-stall-rescue.zip -d extension
+      - name: Run it in Chrome and Firefox
+        env:
+          CHROME: google-chrome
+          FIREFOX: firefox
+          EXTENSION: dist/extension
+          VERSION: ${{ needs.build.outputs.version }}
+        run: node --test test/browser.test.mjs

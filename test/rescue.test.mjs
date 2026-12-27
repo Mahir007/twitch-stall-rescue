@@ -1,0 +1,225 @@
+// Runs the extension script in Node against a local server that goes silent, resets or slows down.
+import assert from "node:assert/strict";
+import { randomBytes, randomInt } from "node:crypto";
+import { readFileSync } from "node:fs";
+import http from "node:http";
+import { after, before, describe, it } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
+import vm from "node:vm";
+
+const SCRIPT = readFileSync(process.env.RESCUE_JS ?? new URL("../extension/rescue.js", import.meta.url), "utf8");
+const DATA = randomBytes(400_000);
+const requests = {}; // by piece: { count, open, cacheControl }
+const pieces = {}; // by piece: what the server does with request number n
+let port;
+
+const server = http.createServer(async (request, response) => {
+  const piece = request.url.split("/").pop();
+  const seen = (requests[piece] ??= { count: 0, open: 0, cacheControl: [] });
+  seen.count++;
+  seen.open++;
+  seen.cacheControl.push(request.headers["cache-control"]);
+  response.on("close", () => seen.open--);
+  const send = async (from, to, step = 20_000, pause = 10) => {
+    if (!response.headersSent) response.writeHead(200, { "x-test": "yes" });
+    for (let i = from; i < to && !response.destroyed; i += step) {
+      response.write(DATA.subarray(i, Math.min(to, i + step)));
+      await sleep(pause);
+    }
+  };
+  await pieces[piece](seen.count, response, send);
+});
+
+// A page with the extension loaded, whose requests for Twitch video go to the server above.
+function player({ fetch: pageFetch } = {}) {
+  const logs = [];
+  const native = (input, init) => fetch(String(input.url ?? input).replace("https://a.hls.ttvnw.net", `http://127.0.0.1:${port}`), init);
+  const window = {
+    location: { href: "https://www.twitch.tv/channel" },
+    fetch: pageFetch ?? native,
+    Worker: class { constructor(url) { this.url = url; } },
+  };
+  vm.runInNewContext(SCRIPT, {
+    window, URL, Response, ReadableStream, AbortController, Blob, setTimeout, clearTimeout, performance,
+    console: { info: (text) => logs.push(text) },
+  });
+  const get = async (piece, behaviour, init) => {
+    pieces[piece] = behaviour;
+    const response = await window.fetch(`https://a.hls.ttvnw.net/v1/segment/${piece}`, init);
+    return { response, body: Buffer.from(await response.arrayBuffer()) };
+  };
+  return { window, logs, get };
+}
+const assertWhole = (body) => assert.ok(body.equals(DATA), `got ${body.length} bytes that differ from the original`);
+const whole = async (response, send) => { await send(0, DATA.length); response.end(); };
+const silentAfter = (bytes) => async (n, response, send) => (n === 1 ? send(0, bytes) : whole(response, send));
+
+describe("rescue.js", { concurrency: true }, () => {
+  before(async () => {
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    port = server.address().port;
+  });
+  after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+
+  it("leaves a healthy download alone", async () => {
+    const { get, logs } = player();
+    const { response, body } = await get("healthy", (n, response, send) => whole(response, send));
+    assertWhole(body);
+    assert.equal(requests.healthy.count, 1);
+    assert.equal(response.headers.get("x-test"), "yes");
+    assert.match(response.url, /segment\/healthy$/);
+    assert.deepEqual(logs, []);
+  });
+
+  it("finishes a download that goes silent half way", async () => {
+    const { get, logs } = player();
+    const { body } = await get("half", silentAfter(150_000));
+    assertWhole(body);
+    assert.equal(requests.half.count, 2);
+    assert.match(requests.half.cacheControl[1], /no-cache/);
+    assert.equal(logs.length, 1);
+    await sleep(100);
+    assert.equal(requests.half.open, 0);
+  });
+
+  it("finishes a download that never answers", async () => {
+    const { get } = player();
+    const { body } = await get("unanswered", (n, response, send) => (n === 1 ? undefined : whole(response, send)));
+    assertWhole(body);
+    assert.equal(requests.unanswered.count, 2);
+  });
+
+  it("copes with the retry going silent too", async () => {
+    const { get } = player();
+    const { body } = await get("twice", (n, response, send) => (n < 3 ? send(0, n * 100_000) : whole(response, send)));
+    assertWhole(body);
+    assert.equal(requests.twice.count, 3);
+  });
+
+  it("carries on when the first request wakes up during a retry", async () => {
+    const { get } = player();
+    const { body } = await get("wakes", async (n, response, send) => {
+      await send(0, 150_000);
+      if (n > 1) return;
+      await sleep(1200);
+      await send(150_000, DATA.length);
+      response.end();
+    });
+    assertWhole(body);
+  });
+
+  it("waits for the first request when the retry is refused or cut short", async () => {
+    const { get } = player();
+    const { body } = await get("refused", async (n, response, send) => {
+      if (n === 2) return response.writeHead(404).end();
+      if (n === 3) { await send(0, 1000); return response.end(); }
+      await send(0, 150_000);
+      await sleep(3500);
+      await send(150_000, DATA.length);
+      response.end();
+    });
+    assertWhole(body);
+    assert.equal(requests.refused.count, 3);
+  });
+
+  it("ignores a late error from the first request", async () => {
+    const { get } = player();
+    const { body } = await get("late", async (n, response, send) => {
+      if (n === 1) { await sleep(1300); return response.writeHead(404).end(); }
+      response.writeHead(200).flushHeaders();
+      await sleep(700);
+      await whole(response, send);
+    });
+    assertWhole(body);
+  });
+
+  it("doesn't start another retry while a slow one is catching up", async () => {
+    const { get } = player();
+    const { body } = await get("slow", async (n, response, send) => {
+      if (n === 1) return send(0, 300_000);
+      await send(0, DATA.length, 10_000, 100); // passes what the player has after 3 s
+      response.end();
+    });
+    assertWhole(body);
+    assert.equal(requests.slow.count, 2);
+  });
+
+  it("passes server errors on", async () => {
+    const { get } = player();
+    const { response, body } = await get("error", (n, response) => response.writeHead(404).end("gone"));
+    assert.equal(response.status, 404);
+    assert.equal(String(body), "gone");
+    assert.equal(requests.error.count, 1);
+  });
+
+  it("passes a reset connection on", async () => {
+    const { get } = player();
+    await assert.rejects(get("reset", async (n, response, send) => {
+      await send(0, 100_000);
+      response.destroy();
+    }), TypeError);
+    assert.equal(requests.reset.count, 1);
+  });
+
+  it("stops after three retries, and closes everything when the player gives up", async () => {
+    const { get } = player();
+    await assert.rejects(get("dead", (n, response, send) => send(0, 1000), { signal: AbortSignal.timeout(8500) }), { name: "TimeoutError" });
+    assert.equal(requests.dead.count, 4);
+    await sleep(300);
+    assert.deepEqual([requests.dead.count, requests.dead.open], [4, 0]);
+  });
+
+  it("doesn't retry after the player cancels", async () => {
+    const { window, get } = player();
+    await assert.rejects(get("aborted", silentAfter(1000), { signal: AbortSignal.timeout(300) }), { name: "TimeoutError" });
+    pieces.cancelled = silentAfter(1000);
+    const response = await window.fetch("https://a.hls.ttvnw.net/v1/segment/cancelled");
+    const reader = response.body.getReader();
+    await reader.read();
+    await reader.cancel();
+    await sleep(1500);
+    for (const piece of ["aborted", "cancelled"]) assert.deepEqual([requests[piece].count, requests[piece].open], [1, 0], piece);
+  });
+
+  it("sends at most 12 retries a minute", async () => {
+    const { get } = player();
+    const signal = AbortSignal.timeout(6000);
+    const all = Array.from({ length: 40 }, (_, i) => get(`flood${i}`, (n, response, send) => send(0, 1000), { signal }));
+    await Promise.allSettled(all);
+    const total = Object.keys(requests).filter((piece) => piece.startsWith("flood")).reduce((sum, piece) => sum + requests[piece].count, 0);
+    assert.equal(total, 52);
+  });
+
+  it("gives back the same bytes with random cuts and chunk sizes", async () => {
+    await Promise.all(Array.from({ length: 60 }, async (_, i) => {
+      const { get } = player();
+      const { body } = await get(`random${i}`, async (n, response, send) => {
+        const step = randomInt(500, 60_000);
+        if (n < 3 && Math.random() < 0.8) return send(0, randomInt(DATA.length), step, 1);
+        await send(0, DATA.length, step, 1);
+        response.end();
+      });
+      assertWhole(body);
+    }));
+  });
+
+  it("only touches Twitch video", async () => {
+    const calls = [];
+    const { window } = player({ fetch: (...args) => { calls.push(args); return "untouched"; } });
+    const others = [
+      ["https://gql.twitch.tv/gql", { method: "POST" }],
+      ["https://a.hls.ttvnw.net/v1/playlist/x.m3u8"],
+      ["https://a.hls.ttvnw.net/v1/segment/x", { method: "HEAD" }],
+      ["https://example.com/v1/segment/x"],
+      ["https://evilttvnw.net/v1/segment/x"],
+      ["https://example.com/?https://a.hls.ttvnw.net/v1/segment/x"],
+      ["/relative"], [undefined], [null], ["https://["],
+    ];
+    for (const args of others) assert.equal(window.fetch(...args), "untouched");
+    assert.equal(calls.length, others.length);
+    assert.equal(new window.Worker("https://www.twitch.tv/worker.js").url, "https://www.twitch.tv/worker.js");
+  });
+});
