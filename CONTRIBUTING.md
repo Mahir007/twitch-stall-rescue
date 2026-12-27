@@ -20,7 +20,7 @@ The logo is `logo.svg`. Chrome doesn't accept SVG icons, so `extension/icons` ha
 
 ## Tests
 
-The unit tests cover the extension's script, the `.crx` packing, the release notes and the file Firefox finds updates with. They need Node 26 and Git:
+The unit tests cover the extension's script, the `.crx` packing, the release notes and `updates.json`, the file Firefox finds updates with. They need Node 26 and Git:
 
 ```sh
 node --test test/rescue.test.mjs test/crx.test.mjs test/release-notes.test.mjs test/updates.test.mjs
@@ -57,4 +57,4 @@ The extension ID in Chrome and Edge comes from `CRX_KEY`, so keep a copy. With a
 
 The workflow has Mozilla sign final releases, without listing them on its add-ons site. Pre-releases aren't sent, because Mozilla accepts each `version` once and a pre-release has the same one as its final release. A pre-release's `.xpi`, or one you build yourself, can only be installed with Load Temporary Add-on, which lasts until Firefox restarts.
 
-A final release also has `updates.json`, which tells Firefox the version and where its `.xpi` is. Installed copies look for it in the latest release, at the `update_url` in the manifest, so every final release needs one. In a fork, change `update_url` and the add-on's `id`.
+For a final release, the workflow also writes `updates.json`, which tells Firefox the version and where its `.xpi` is. Installed copies look for it in the latest release, at the `update_url` in `extension/manifest.json`. In a fork, change `update_url` to your repository, and the `id` above it, because Mozilla ties each `id` to one account.
