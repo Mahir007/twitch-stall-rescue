@@ -10,12 +10,12 @@ When a video download gets no data for a second, the extension retries it: it re
 
 Download the file for your browser from the [latest release](https://github.com/Mahir007/twitch-stall-rescue/releases/latest):
 
-- Firefox: `twitch-stall-rescue.xpi`
-- Chrome and Edge: `twitch-stall-rescue.zip`. There's also a `.crx`, which on Windows and macOS needs administrator rights to set up. See [Installing the crx](#installing-the-crx).
+- Firefox: `twitch-stall-rescue.xpi`. See [Firefox](#firefox).
+- Chrome and Edge: `twitch-stall-rescue.zip`. See [Chrome and Edge](#chrome-and-edge). There's also a `.crx`, which updates by itself. On Windows and macOS it needs administrator rights to set up. See [Installing the crx](#installing-the-crx).
 - Safari: `twitch-stall-rescue-safari.zip`. You have to turn the extension on again each time you open Safari. See [Safari](#safari).
 - Userscript managers (Tampermonkey, Violentmonkey and the Userscripts app for Safari): `twitch-stall-rescue.user.js`. In Safari, this stays on, unlike the extension. See [Userscript](#userscript).
 
-After installing or updating, reload any open Twitch tabs. Firefox updates the extension by itself, and Tampermonkey and Violentmonkey do the same for the userscript. For everything else, the sections below say how to update.
+After installing or updating, reload any open Twitch tabs. Firefox updates the extension by itself, and Chrome and Edge do if you installed the `.crx`. Tampermonkey and Violentmonkey update the userscript. For everything else, the sections below say how to update.
 
 ### Firefox
 
@@ -90,7 +90,7 @@ For anything else, open an [issue](https://github.com/Mahir007/twitch-stall-resc
 
 ## Installing the crx
 
-`twitch-stall-rescue.crx` is the extension packed as one file, for Chrome and Edge 111 or later. Unlike the zip, it doesn't need a folder that stays on your disk.
+`twitch-stall-rescue.crx`, in the [latest release](https://github.com/Mahir007/twitch-stall-rescue/releases/latest), is the extension packed as one file, for Chrome and Edge 111 or later. Unlike the zip, it updates by itself, and you don't have to keep an extracted folder for the browser to load it from.
 
 On Windows and macOS, the browsers block or turn off a `.crx` that isn't from their store, unless a policy, a setting meant for administrators, allows the extension's ID. The ID of Twitch Stall Rescue is `ecapahjpjpecjhlfddgkbabfpinenppe`. With a policy set, the browser says it's managed by your organization and can turn off some settings, such as Secure DNS, until you remove the policy.
 
@@ -125,7 +125,7 @@ In System Settings, go to General > Device Management (Privacy & Security > Prof
 1. Open `chrome://extensions` or `edge://extensions` and turn on Developer mode.
 2. Drag the `.crx` onto the page and choose Add extension.
 
-To update, drag the new `.crx` onto the page. You don't have to set the policy again.
+The browser checks for updates every few hours. To update right away, press Update on the extensions page, which needs Developer mode. On Windows and macOS, keep the policy, or the browser turns the extension off.
 
 If the browser blocks it or turns it off on Windows or macOS, open `chrome://policy` or `edge://policy`. If `ExtensionInstallAllowlist` isn't listed there, set the policy again and restart the browser.
 
