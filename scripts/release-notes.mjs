@@ -102,6 +102,7 @@ function checksums(names) {
 const { names, text } = download();
 console.log([
   isPrerelease && `> [!WARNING]\n> This is a pre-release, for trying things out before ${tag.slice(1).split("-")[0]} is final. Please report problems in [Issues](${url}/issues).`,
-  attempt("cat-file", "-t", tag) === "tag" && git("tag", "-l", "--format=%(contents)", tag).split("\n").slice(1).join("\n").trim(),
+  attempt("cat-file", "-t", tag) === "tag" && git("tag", "-l", "--format=%(contents)", tag).replace(/^-----BEGIN [A-Z ]+-----$[^]*/m, "") // a signed tag's signature
+    .split("\n").slice(1).join("\n").trim(),
   text, changes(), checksums(names),
 ].filter(Boolean).join("\n\n"));

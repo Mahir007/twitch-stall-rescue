@@ -53,7 +53,7 @@ describe("release notes", () => {
     commit("footer", "feat: change the format", "BREAKING CHANGE: convert old files\nbefore updating.\nRefs: #1");
     commit("bang", "refactor(api)!: drop the old call");
     commit("loose", "no type here");
-    git("tag", "-a", "v2.0.0", "-m", "v2.0.0", "-m", "A summary.\n\nIn two parts.");
+    git("tag", "-a", "v2.0.0", "-m", "v2.0.0", "-m", "A summary.\n\nIn two parts.\n-----BEGIN SSH SIGNATURE-----\nU1NIU0lH\n-----END SSH SIGNATURE-----");
   });
   after(() => rmSync(repo, { recursive: true, force: true, maxRetries: 5 }));
 
