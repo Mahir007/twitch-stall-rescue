@@ -1,6 +1,8 @@
 # Contributing
 
-The extension is the `extension` folder. It has no dependencies and no compile step, and Chrome, Edge and Firefox use the same files. To try a change, load that folder with Load unpacked in `chrome://extensions` or `edge://extensions`. In Firefox, open `about:debugging#/runtime/this-firefox`, choose Load Temporary Add-on and select its `manifest.json`.
+The extension is the `extension` folder. It has no dependencies and no compile step, and all the browsers use the same files. To try a change, load that folder with Load unpacked in `chrome://extensions` or `edge://extensions`. In Firefox, open `about:debugging#/runtime/this-firefox`, choose Load Temporary Add-on and select its `manifest.json`. In Safari's settings, turn on Show features for web developers in the Advanced tab, then choose Add Temporary Extension in the Developer tab and select the folder.
+
+Users get the extension for Safari in an app, because Safari removes a temporary extension when it quits. An app's extension stays installed, although users have to turn it on again after Safari quits. The app's code is in the `safari` folder. To try a change to the app, commit it, because the build packs the last commit. Then run the [build](#build-and-release) on a Mac and install the app as the [README](README.md#safari) says.
 
 ## How it works
 
@@ -16,7 +18,22 @@ The `install()` function in `rescue.js` replaces `fetch()`. It's copied into the
 
 ## Logo
 
-The logo is `logo.svg`. Chrome doesn't accept SVG icons, so `extension/icons` has PNG exports of it, named after their size in pixels: `16.png`, `32.png`, `48.png` and `128.png`. After changing the logo, export all four with a transparent background.
+The logo is `logo.svg`. Chrome doesn't accept SVG icons, so `extension/icons` has PNG exports of it, named after their size in pixels: `16.png`, `32.png`, `48.png` and `128.png`. After changing the logo, export all four with a transparent background. The logo is drawn on a 16-unit grid, so its straight edges stay sharp at these sizes.
+
+The app for Safari has two icons, drawn from the same shapes on a rounded tile: `safari/AppIcon.icon` for macOS 26 and later, and `safari/AppIcon.svg` for older versions. After changing the logo, change the shapes in both and compile them on a Mac. Commit the compiled files too, since the build copies them into the app.
+
+`AppIcon.icon` is a folder that Icon Composer can open. macOS uses it to draw the light, dark, clear and tinted styles of the icon. Its `Assets` folder has an SVG for each part: `frame.svg` is the purple speech bubble with a hole for the white part, `inside.svg` is the white part and `ring.svg` is the buoy. Compile it with Xcode 26 or later (the command line tools alone don't have `actool`), then replace `safari/Assets.car` with `out/Assets.car`:
+
+```sh
+mkdir out
+xcrun actool safari/AppIcon.icon --compile out --app-icon AppIcon --platform macosx --minimum-deployment-target 26.0 --output-partial-info-plist out/partial.plist
+```
+
+Export `AppIcon.svg` with a transparent background to a folder named `AppIcon.iconset`: 16, 32, 128, 256 and 512 pixels wide as `icon_16x16.png` and so on, and each at twice the size as `icon_16x16@2x.png` and so on. Then run:
+
+```sh
+iconutil -c icns AppIcon.iconset -o safari/AppIcon.icns
+```
 
 ## Tests
 
@@ -26,7 +43,7 @@ The unit tests cover the extension's script, the `.crx` packing, the release not
 node --test test/rescue.test.mjs test/crx.test.mjs test/release-notes.test.mjs test/updates.test.mjs
 ```
 
-The browser test starts a local server that stands in for twitch.tv, then loads the extension in Chrome, Edge and Firefox with a temporary profile. It needs `openssl` for the server's certificate. In a POSIX shell, such as Git Bash on Windows:
+The browser test starts a local server that stands in for twitch.tv, then loads the extension in Chrome, Edge and Firefox with a temporary profile, and in Safari through `safaridriver`. It needs `openssl` for the server's certificate. In a POSIX shell, such as Git Bash on Windows:
 
 ```sh
 CHROME=google-chrome EDGE=microsoft-edge FIREFOX=firefox node --test test/browser.test.mjs
@@ -34,13 +51,25 @@ CHROME=google-chrome EDGE=microsoft-edge FIREFOX=firefox node --test test/browse
 
 `CHROME`, `EDGE` and `FIREFOX` are commands or full paths, such as `'C:/Program Files/Google/Chrome/Application/chrome.exe'`. A browser you leave out is skipped.
 
-The tests don't play Twitch itself, so watch a live stream before a release and check that it plays as usual.
+To test in Safari, run `sudo safaridriver --enable` once. Then add this line to `/etc/hosts`, which sends Safari to the local server when it opens Twitch or its video host:
+
+```
+127.0.0.1 www.twitch.tv video.ttvnw.net
+```
+
+Run `SAFARI=safaridriver node --test test/browser.test.mjs`, then remove the line, because Twitch doesn't open while it's there.
+
+Safari asks for permission before an extension runs on a site, and `safaridriver` can't give it. So the test checks that Safari accepts the extension, then tests `rescue.js` as part of the page instead of through the extension.
+
+The tests don't play Twitch itself, so watch a live stream before a release, in Safari too, and check that it plays as usual.
 
 Lint with `npx web-ext lint --source-dir extension --self-hosted`.
 
 ## Build and release
 
-`node scripts/build.mjs [version]` packs the last commit into a `.zip`, a `.crx` and an `.xpi` in `dist`. Uncommitted changes aren't included. Without a version, the version is `0.0.0-dev` plus the commit hash. It doesn't sign the `.xpi`, and it signs the `.crx` with the private key in the `CRX_KEY` environment variable, as PEM. Without `CRX_KEY` it uses a throwaway key, so the extension ID is different every time.
+`node scripts/build.mjs [version]` packs the last commit into a `.zip`, a `.crx` and an `.xpi` in `dist`. Uncommitted changes aren't included. On macOS it also packs the app for Safari into `twitch-stall-rescue-safari.zip`. Building the app needs Xcode's command line tools (`xcode-select --install`). Without a version, the version is `0.0.0-dev` plus the commit hash. The script doesn't sign the `.xpi`, and it signs the `.crx` with the private key in the `CRX_KEY` environment variable, as PEM. Without `CRX_KEY` it uses a throwaway key, so the extension ID is different every time.
+
+The app has an ad hoc signature, which needs no Apple account. Safari counts it as unsigned, so users have to turn on Allow unsigned extensions.
 
 Browsers only allow numbers in the manifest's `version`, so the full version, such as `1.2.0-beta.1+abc1234`, is in `version_name`. A pre-release's `version` is the same as the final release's, `1.2.0` in this example.
 

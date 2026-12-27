@@ -1,10 +1,14 @@
 // Packs the committed extension: node scripts/build.mjs [version]
 // CRX_KEY is the private key for the .crx, as PEM. Without it, a throwaway key is used.
+// The app for Safari is only built on macOS.
 import { execFileSync } from "node:child_process";
 import { createHash, generateKeyPairSync } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { packCrx, readCrx } from "./crx.mjs";
+import { buildApp } from "./safari.mjs";
 
 process.chdir(fileURLToPath(new URL("..", import.meta.url)));
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", env: { ...process.env, TZ: "UTC" } }).trim();
@@ -15,9 +19,10 @@ manifest.version = version.split(/[-+]/)[0]; // browsers only accept numbers her
 manifest.version_name = version;
 
 const name = "dist/twitch-stall-rescue";
+const time = git("log", "-1", "--format=%cI");
 mkdirSync("dist", { recursive: true });
 // Without autocrlf=false, Git on Windows would pack CRLF line endings.
-git("-c", "core.autocrlf=false", "archive", "--format=zip", "-9", `--mtime=${git("log", "-1", "--format=%cI")}`, `--output=${name}.zip`,
+git("-c", "core.autocrlf=false", "archive", "--format=zip", "-9", `--mtime=${time}`, `--output=${name}.zip`,
   `--add-virtual-file=manifest.json:${JSON.stringify(manifest, null, 2)}\n`,
   `--add-virtual-file=LICENSE:${git("show", "HEAD:LICENSE")}\n`,
   "HEAD:extension", ":!manifest.json");
@@ -28,9 +33,19 @@ const crx = packCrx(zip, process.env.CRX_KEY || generateKeyPairSync("rsa", { mod
 writeFileSync(`${name}.crx`, crx);
 writeFileSync(`${name}.xpi`, zip); // Mozilla signs it in release.yml
 
-for (const type of ["zip", "crx", "xpi"]) {
-  const hash = createHash("sha256").update(readFileSync(`${name}.${type}`)).digest("hex");
-  writeFileSync(`${name}.${type}.sha256`, `${hash}  ${name.slice(5)}.${type}\n`);
-  console.log(`${hash}  ${name}.${type}`);
+const files = [`${name}.zip`, `${name}.crx`, `${name}.xpi`];
+if (process.platform === "darwin") {
+  const temp = mkdtempSync(join(tmpdir(), "stall-rescue-src-"));
+  git("archive", "--format=tar", `--output=${temp}/safari.tar`, "HEAD:safari");
+  execFileSync("tar", ["-xf", `${temp}/safari.tar`, "-C", temp]);
+  await buildApp({ version, extensionZip: `${name}.zip`, sources: temp, zipPath: resolve(`${name}-safari.zip`), time });
+  rmSync(temp, { recursive: true });
+  files.push(`${name}-safari.zip`);
+}
+
+for (const file of files) {
+  const hash = createHash("sha256").update(readFileSync(file)).digest("hex");
+  writeFileSync(`${file}.sha256`, `${hash}  ${file.slice(5)}\n`);
+  console.log(`${hash}  ${file}`);
 }
 console.log(`Version ${version}, extension ID ${readCrx(crx).id}`);

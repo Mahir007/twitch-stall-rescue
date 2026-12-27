@@ -5,9 +5,10 @@ import { basename, matchesGlob } from "node:path";
 
 // The first matching entry decides a file's row. Without a text, the link shows the file's name.
 const DOWNLOADS = [
-  { glob: "*.zip", system: "Chrome and Edge", text: "zip" },
+  { glob: "!(*-safari).zip", system: "Chrome and Edge", text: "zip" },
   { glob: "*.crx", system: "Chrome and Edge", text: "crx" },
   { glob: "*.xpi", system: "Firefox", text: "xpi" },
+  { glob: "*-safari.zip", system: "Safari", text: "app" },
 ];
 const SECTIONS = { feat: "✨ Features", fix: "🐛 Fixes", perf: "⚡ Performance", docs: "📖 Documentation" };
 const TYPES = [...Object.keys(SECTIONS), "refactor", "style", "test", "ci", "build", "chore", "revert"];
