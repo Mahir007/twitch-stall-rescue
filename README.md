@@ -1,3 +1,5 @@
+<img src="logo.svg" alt="" width="96">
+
 # Twitch Stall Rescue
 
 A browser extension for Twitch streams that freeze because a connection goes silent. Some routers lose track of open connections: no more data arrives, but the browser isn't told and keeps waiting. The Low Latency option in Twitch's player settings makes the freezes worse, because less video is buffered.

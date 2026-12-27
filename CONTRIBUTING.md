@@ -14,6 +14,10 @@ The one-second limit comes from measurements on live streams. Healthy downloads 
 
 The `install()` function in `rescue.js` replaces `fetch()`. It's copied into the worker as text, so it can't use anything outside itself.
 
+## Logo
+
+The logo is `logo.svg`. Chrome doesn't accept SVG icons, so `extension/icons` has PNG exports of it, named after their size in pixels: `16.png`, `32.png`, `48.png` and `128.png`. After changing the logo, export all four with a transparent background.
+
 ## Tests
 
 The unit tests cover the extension's script, the `.crx` packing and the release notes. They need Node 26 and Git:
