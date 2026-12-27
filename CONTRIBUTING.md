@@ -1,41 +1,54 @@
 # Contributing
 
-The extension is the `extension` folder. It has no dependencies and no compile step, and Chrome, Edge and Firefox use the same files. To try a change, load that folder as the README describes. In Firefox, select its `manifest.json` instead of a zip.
+The extension is the `extension` folder. It has no dependencies and no compile step, and Chrome, Edge and Firefox use the same files. To try a change, load that folder with Load unpacked in `chrome://extensions` or `edge://extensions`. In Firefox, open `about:debugging#/runtime/this-firefox`, choose Load Temporary Add-on and select its `manifest.json`.
 
 ## How it works
 
-Twitch's player downloads video with `fetch()` in a web worker made from a blob. `rescue.js` runs in the page before Twitch's scripts, replaces `Worker`, and puts its own `fetch()` in front of the worker's code. The replacement passes everything through except GET requests for live video segments.
+Live video comes in segments, files with a few seconds of video each. Sometimes a segment's download goes silent, and the player freezes while it waits. Twitch's player calls `fetch()` in a web worker made from a blob, where a content script can't run. So `extension/rescue.js` runs in the page before Twitch's scripts, replaces `Worker`, and adds its own `fetch()` to the start of the worker's code. The replacement passes everything through except GET requests for live video segments, which `isVideo()` recognises by their URL.
 
-When a segment gets no data for one second, it's requested again. The first request stays open meanwhile, because it can wake up again. Whichever request brings new bytes first is kept and the others are closed.
+When a segment gets no data for one second, it's requested again. The first request stays open meanwhile, because its data can start arriving again. The new request starts from the beginning of the segment, and the bytes the player already has are skipped. Whichever request brings new bytes first is kept and the others are closed.
 
-One second comes from measurements on live streams. Healthy downloads paused for 0.52 seconds at most, and with Low Latency on the player has 2 to 3 seconds of video buffered.
+A segment is retried up to three times: after one second without data, then after two more and four more. All of a player's segments together get at most 12 retries a minute, so a bad network doesn't cause a flood of requests. At either limit, the requests already open stay open.
+
+The one-second limit comes from measurements on live streams. Healthy downloads paused for 0.52 seconds at most, and with Twitch's Low Latency setting on, the player has 2 to 3 seconds of video buffered. One second is longer than any healthy pause and leaves time for a retry.
 
 The `install()` function in `rescue.js` replaces `fetch()`. It's copied into the worker as text, so it can't use anything outside itself.
 
 ## Tests
 
-These need Node 26 and Git:
+The unit tests cover the extension's script, the `.crx` packing and the release notes. They need Node 26 and Git:
 
 ```sh
-node --test test/rescue.test.mjs test/release-notes.test.mjs
+node --test test/rescue.test.mjs test/crx.test.mjs test/release-notes.test.mjs
 ```
 
-The browser test starts a local server that stands in for twitch.tv, then loads the extension in Chrome or Edge, and in Firefox, with a temporary profile. It needs `openssl` for the server's certificate:
+The browser test starts a local server that stands in for twitch.tv, then loads the extension in Chrome, Edge and Firefox with a temporary profile. It needs `openssl` for the server's certificate. In a POSIX shell, such as Git Bash on Windows:
 
 ```sh
-CHROME=google-chrome FIREFOX=firefox node --test test/browser.test.mjs
+CHROME=google-chrome EDGE=microsoft-edge FIREFOX=firefox node --test test/browser.test.mjs
 ```
 
-`CHROME` and `FIREFOX` are commands or full paths. A browser you leave out is skipped.
+`CHROME`, `EDGE` and `FIREFOX` are commands or full paths, such as `'C:/Program Files/Google/Chrome/Application/chrome.exe'`. A browser you leave out is skipped.
 
-The tests don't play Twitch itself, so watch a live stream before a release.
+The tests don't play Twitch itself, so watch a live stream before a release and check that it plays as usual.
 
 Lint with `npx web-ext lint --source-dir extension`.
 
 ## Build and release
 
-`node scripts/build.mjs [version]` packs the last commit into `dist/twitch-stall-rescue.zip`. Uncommitted changes aren't included. Without a version, it's `0.0.0-dev` plus the commit hash.
+`node scripts/build.mjs [version]` packs the last commit into a `.zip`, a `.crx` and an `.xpi` in `dist`. Uncommitted changes aren't included. Without a version, the version is `0.0.0-dev` plus the commit hash. It doesn't sign the `.xpi`, and it signs the `.crx` with the private key in the `CRX_KEY` environment variable, as PEM. Without `CRX_KEY` it uses a throwaway key, so the extension ID is different every time.
 
-Browsers only allow numbers in `version`, so the full version, such as `1.2.0-beta.1+abc1234`, is in `version_name`.
+Browsers only allow numbers in the manifest's `version`, so the full version, such as `1.2.0-beta.1+abc1234`, is in `version_name`. A pre-release's `version` is the same as the final release's, `1.2.0` in this example.
 
-To release, push an annotated tag: `git tag -a v1.2.0 -m "v1.2.0"`. GitHub Actions builds and tests it, then publishes it in the repository's releases. A second `-m` adds a summary to the release notes.
+To release, push an annotated tag: `git tag -a v1.2.0 -m "v1.2.0"`. A pre-release's tag is like `v1.2.0-beta.1`, with `alpha`, `beta` or `rc`. GitHub Actions builds and tests the version, then publishes it in the repository's releases. A second `-m` adds a summary to the release notes.
+
+The release workflow needs these repository secrets, and stops before it builds anything if one is missing. A pre-release only needs `CRX_KEY`.
+
+| Secret | What it is |
+| --- | --- |
+| `CRX_KEY` | The RSA private key that signs the `.crx`, as PEM. For a fork, make one with `openssl genrsa 2048` |
+| `AMO_API_KEY`, `AMO_API_SECRET` | The JWT issuer and secret from [addons.mozilla.org](https://addons.mozilla.org/developers/addon/api/key/), which sign the `.xpi` |
+
+The extension ID in Chrome and Edge comes from `CRX_KEY`, so keep a copy. With a new key, including a fork's, everyone has to install the extension again, and the ID has to change in the README and in `macos/allow-crx.mobileconfig`, the profile that lets Chrome and Edge on macOS run the `.crx`. `node scripts/crx.mjs <file>` prints a `.crx` file's ID.
+
+The workflow has Mozilla sign final releases, without listing them on its add-ons site. Pre-releases aren't sent, because Mozilla accepts each `version` once and a pre-release has the same one as its final release. A pre-release's `.xpi`, or one you build yourself, can only be installed with Load Temporary Add-on, which lasts until Firefox restarts.

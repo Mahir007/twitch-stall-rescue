@@ -17,12 +17,13 @@ const commit = (key, ...messages) => {
   git("commit", "-q", "--allow-empty", ...messages.flatMap((message) => ["-m", message]));
   hashes[key] = git("rev-parse", "HEAD");
 };
-const run = (tag, file = "project.zip") => {
-  writeFileSync(join(repo, `${file}.sha256`), `${"a".repeat(64)}  ${file}\n`);
-  return spawnSync(process.execPath, [script, tag, "someone/project", join(repo, `${file}.sha256`)], { cwd: repo, encoding: "utf8" });
+const run = (tag, ...files) => {
+  const sums = files.map((file) => join(repo, `${file}.sha256`));
+  files.forEach((file, i) => writeFileSync(sums[i], `${"a".repeat(64)}  ${file}\n`));
+  return spawnSync(process.execPath, [script, tag, "someone/project", ...sums], { cwd: repo, encoding: "utf8" });
 };
 const notes = (tag) => {
-  const { status, stdout, stderr } = run(tag);
+  const { status, stdout, stderr } = run(tag, "project.crx", "project.xpi", "project.zip");
   assert.equal(status, 0, stderr);
   return stdout;
 };
@@ -65,7 +66,8 @@ In two parts.
 
 | Browser | Download |
 | --- | --- |
-| Chrome, Edge and Firefox | [project.zip](${url}/releases/download/v2.0.0/project.zip) |
+| Chrome and Edge | [zip](${url}/releases/download/v2.0.0/project.zip) · [crx](${url}/releases/download/v2.0.0/project.crx) |
+| Firefox | [xpi](${url}/releases/download/v2.0.0/project.xpi) |
 
 For how to install it, see [Quick start (all browsers)](${url}/blob/v2.0.0/README.md#quick-start-all-browsers) in the README.
 
@@ -111,18 +113,24 @@ Download the file's \`.sha256\` too, and run its line in the folder with both. I
 Windows, in PowerShell:
 
 \`\`\`powershell
+$hash, $file = (Get-Content 'project.crx.sha256') -split '\\s+'; (Get-FileHash $file).Hash -eq $hash
+$hash, $file = (Get-Content 'project.xpi.sha256') -split '\\s+'; (Get-FileHash $file).Hash -eq $hash
 $hash, $file = (Get-Content 'project.zip.sha256') -split '\\s+'; (Get-FileHash $file).Hash -eq $hash
 \`\`\`
 
 macOS:
 
 \`\`\`sh
+shasum -a 256 -c 'project.crx.sha256'
+shasum -a 256 -c 'project.xpi.sha256'
 shasum -a 256 -c 'project.zip.sha256'
 \`\`\`
 
 Linux:
 
 \`\`\`sh
+sha256sum -c 'project.crx.sha256'
+sha256sum -c 'project.xpi.sha256'
 sha256sum -c 'project.zip.sha256'
 \`\`\`
 

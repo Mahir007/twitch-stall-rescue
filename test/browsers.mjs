@@ -1,8 +1,9 @@
-// Starts Chrome (or Edge) and Firefox with a temporary profile and an unpacked extension.
+// Starts Chrome (or Edge) and Firefox with a temporary profile and an extension.
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 
 const temporaryProfile = () => mkdtempSync(join(tmpdir(), "stall-rescue-"));
 const removeProfile = (path) => {
@@ -46,11 +47,14 @@ async function startChrome({ path, extension, args, headless }) {
     "--no-first-run", "--no-default-browser-check", "--disable-sync", "--mute-audio",
     "--autoplay-policy=no-user-gesture-required", "--disable-backgrounding-occluded-windows",
     ...(headless ? ["--headless=new"] : []), ...args, "about:blank",
-  ], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
+  ], { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] });
+  let output = "";
+  child.stderr.setEncoding("utf8").on("data", (data) => { output = (output + data).slice(-3000); });
+  child.stdio[3].on("error", () => {}); // the exit event says why
   const exited = new Promise((resolve) => child.once("exit", resolve));
   const { send, receive, fail } = connection((text) => child.stdio[3].write(`${text}\0`));
   child.once("error", fail);
-  child.once("exit", () => fail(new Error("The browser closed")));
+  child.once("exit", (code, killedBy) => fail(new Error(`The browser closed (${killedBy ?? code}): ${output}`)));
   let rest = "";
   child.stdio[4].setEncoding("utf8").on("data", (data) => {
     const messages = (rest + data).split("\0");
@@ -104,9 +108,16 @@ async function startFirefox({ path, extension, args, headless, prefs = {} }) {
   socket.onmessage = ({ data }) => receive(data);
   child.once("exit", () => fail(new Error("The browser closed")));
   await send("session.new", { capabilities: { alwaysMatch: { acceptInsecureCerts: true } } });
-  if (extension) await send("webExtension.install", { extensionData: { type: "path", path: extension } });
-  const { contexts } = await send("browsingContext.getTree");
-  const { context } = contexts[0];
+  if (extension) {
+    const type = extension.endsWith(".xpi") ? "archivePath" : "path";
+    await send("webExtension.install", { extensionData: { type, path: extension } });
+  }
+  let context;
+  while (!context) { // null while the first tab is still starting
+    const { contexts } = await send("browsingContext.getTree");
+    context = contexts[0]?.context;
+    if (!context) await sleep(100);
+  }
   return {
     open: (url) => send("browsingContext.navigate", { context, url, wait: "none" }),
     async evaluate(expression) {

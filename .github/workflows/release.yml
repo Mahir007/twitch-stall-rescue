@@ -22,15 +22,68 @@ jobs:
             exit 1
           fi
           echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      - name: Check the signing secrets
+        env:
+          CRX_KEY: ${{ secrets.CRX_KEY }}
+          AMO_API_KEY: ${{ secrets.AMO_API_KEY }}
+          AMO_API_SECRET: ${{ secrets.AMO_API_SECRET }}
+        run: |
+          names=(CRX_KEY)
+          [[ "$GITHUB_REF_NAME" == *-* ]] || names+=(AMO_API_KEY AMO_API_SECRET)
+          for name in "${names[@]}"; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The $name secret isn't set. CONTRIBUTING.md says how to get it."
+              missing=1
+            fi
+          done
+          exit "${missing:-0}"
 
   ci:
     needs: version
     uses: ./.github/workflows/ci.yml
     with:
       version: ${{ needs.version.outputs.version }}
+    secrets:
+      CRX_KEY: ${{ secrets.CRX_KEY }}
+
+  # A separate job, because Mozilla signs each version once: re-running a failed release must not sign again.
+  # Pre-releases stay unsigned, because their number in the manifest is the final release's.
+  sign:
+    needs: [version, ci]
+    if: ${{ !contains(needs.version.outputs.version, '-') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
+      - name: Have Mozilla sign the xpi
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_API_SECRET }}
+        run: |
+          unzip -q dist/twitch-stall-rescue.xpi -d unsigned
+          npx --yes web-ext@10.10.0 sign --channel unlisted --source-dir unsigned --artifacts-dir signed
+          mv signed/*.xpi dist/twitch-stall-rescue.xpi
+          unzip -l dist/twitch-stall-rescue.xpi | grep META-INF/mozilla.rsa
+          cd dist
+          sha256sum twitch-stall-rescue.xpi > twitch-stall-rescue.xpi.sha256
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: dist
+          overwrite: true
+          retention-days: 1
+          if-no-files-found: error
 
   release:
-    needs: [version, ci]
+    needs: [version, ci, sign]
+    if: ${{ !cancelled() && needs.ci.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.sign.result) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -60,7 +113,10 @@ jobs:
       - uses: actions/attest@v4
         if: ${{ !github.event.repository.private }}
         with:
-          subject-path: dist/*.zip
+          subject-path: |
+            dist/*.zip
+            dist/*.crx
+            dist/*.xpi
       - name: Publish
         env:
           PRERELEASE: ${{ contains(needs.version.outputs.version, '-') }}

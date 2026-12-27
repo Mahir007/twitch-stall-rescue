@@ -1,8 +1,9 @@
 // Loads the extension in real browsers, on a fake twitch.tv whose video downloads go silent.
 //
-//   CHROME=<path> FIREFOX=<path> node --test test/browser.test.mjs
+//   CHROME=<path> EDGE=<path> FIREFOX=<path> node --test test/browser.test.mjs
 //
-// EXTENSION is the folder to load (default: extension) and VERSION the version it should have.
+// EXTENSION is what to load: a folder (default: extension), an .xpi for Firefox, or "installed" if
+// the browser already has it. VERSION is the version a folder should have.
 // Needs openssl, for a throwaway certificate.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -15,7 +16,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { startBrowser } from "./browsers.mjs";
 
-const extension = resolve(process.env.EXTENSION ?? fileURLToPath(new URL("../extension", import.meta.url)));
+const { EXTENSION = fileURLToPath(new URL("../extension", import.meta.url)) } = process.env;
+const extension = EXTENSION === "installed" ? undefined : resolve(EXTENSION);
 const SIZE = 400_000;
 const requests = {};
 let server, port;
@@ -72,8 +74,10 @@ it("has the expected version", { skip: !process.env.VERSION }, () => {
 });
 
 describe("in a browser", { concurrency: true }, () => {
+  const chromium = { args: ["--ignore-certificate-errors", "--host-resolver-rules=MAP * 127.0.0.1"] };
   const browsers = {
-    chrome: { args: ["--ignore-certificate-errors", "--host-resolver-rules=MAP * 127.0.0.1"] },
+    chrome: chromium,
+    edge: chromium,
     firefox: { prefs: { "network.dns.forceResolve": "127.0.0.1" } },
   };
   for (const [name, { args, prefs }] of Object.entries(browsers)) {
@@ -82,8 +86,11 @@ describe("in a browser", { concurrency: true }, () => {
       const browser = await startBrowser({ path, extension, args, prefs });
       signal.addEventListener("abort", browser.close); // on a timeout
       try {
-        await browser.open(`https://www.twitch.tv:${port}/`);
-        while (!(await browser.evaluate("typeof window.download === 'function'").catch(() => false))) await sleep(100);
+        // An installed extension can start later than the first page.
+        do {
+          await browser.open(`https://www.twitch.tv:${port}/`);
+          while (!(await browser.evaluate("typeof window.download === 'function'").catch(() => false))) await sleep(100);
+        } while (await browser.evaluate("/native code/.test(Worker)"));
         assert.deepEqual(await browser.evaluate(`download("healthy-${name}")`), [SIZE, true]);
         assert.equal(requests[`healthy-${name}`], 1);
         assert.deepEqual(await browser.evaluate(`download("silent-${name}")`), [SIZE, true]);
