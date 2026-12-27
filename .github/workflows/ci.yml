@@ -56,7 +56,7 @@ jobs:
       - run: node --test test/rescue.test.mjs test/crx.test.mjs test/release-notes.test.mjs test/updates.test.mjs test/userscript.test.mjs
 
   build:
-    runs-on: xcode-27 # the app for Safari needs macOS, and macos-latest can have no free runner for over 15 minutes
+    runs-on: macos-latest # the app for Safari needs macOS
     timeout-minutes: 10
     outputs:
       version: ${{ steps.version.outputs.version }}
