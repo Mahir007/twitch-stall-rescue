@@ -23,7 +23,7 @@ const run = (tag, ...files) => {
   return spawnSync(process.execPath, [script, tag, "someone/project", ...sums], { cwd: repo, encoding: "utf8" });
 };
 const notes = (tag) => {
-  const { status, stdout, stderr } = run(tag, "project-safari.zip", "project.crx", "project.xpi", "project.zip");
+  const { status, stdout, stderr } = run(tag, "project-safari.zip", "project.crx", "project.user.js", "project.xpi", "project.zip");
   assert.equal(status, 0, stderr);
   return stdout;
 };
@@ -69,6 +69,7 @@ In two parts.
 | Chrome and Edge | [zip](${url}/releases/download/v2.0.0/project.zip) · [crx](${url}/releases/download/v2.0.0/project.crx) |
 | Firefox | [xpi](${url}/releases/download/v2.0.0/project.xpi) |
 | Safari | [app](${url}/releases/download/v2.0.0/project-safari.zip) |
+| Userscript managers | [user.js](${url}/releases/download/v2.0.0/project.user.js) |
 
 For how to install it, see [Quick start (all browsers)](${url}/blob/v2.0.0/README.md#quick-start-all-browsers) in the README.
 
@@ -116,6 +117,7 @@ Windows, in PowerShell:
 \`\`\`powershell
 $hash, $file = (Get-Content 'project-safari.zip.sha256') -split '\\s+'; (Get-FileHash $file).Hash -eq $hash
 $hash, $file = (Get-Content 'project.crx.sha256') -split '\\s+'; (Get-FileHash $file).Hash -eq $hash
+$hash, $file = (Get-Content 'project.user.js.sha256') -split '\\s+'; (Get-FileHash $file).Hash -eq $hash
 $hash, $file = (Get-Content 'project.xpi.sha256') -split '\\s+'; (Get-FileHash $file).Hash -eq $hash
 $hash, $file = (Get-Content 'project.zip.sha256') -split '\\s+'; (Get-FileHash $file).Hash -eq $hash
 \`\`\`
@@ -125,6 +127,7 @@ macOS:
 \`\`\`sh
 shasum -a 256 -c 'project-safari.zip.sha256'
 shasum -a 256 -c 'project.crx.sha256'
+shasum -a 256 -c 'project.user.js.sha256'
 shasum -a 256 -c 'project.xpi.sha256'
 shasum -a 256 -c 'project.zip.sha256'
 \`\`\`
@@ -134,6 +137,7 @@ Linux:
 \`\`\`sh
 sha256sum -c 'project-safari.zip.sha256'
 sha256sum -c 'project.crx.sha256'
+sha256sum -c 'project.user.js.sha256'
 sha256sum -c 'project.xpi.sha256'
 sha256sum -c 'project.zip.sha256'
 \`\`\`

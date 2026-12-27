@@ -53,10 +53,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - run: node --test test/rescue.test.mjs test/crx.test.mjs test/release-notes.test.mjs test/updates.test.mjs
+      - run: node --test test/rescue.test.mjs test/crx.test.mjs test/release-notes.test.mjs test/updates.test.mjs test/userscript.test.mjs
 
   build:
-    runs-on: xcode-27 # the app for Safari needs macOS, and macos-latest can have no free runner for over 15 minutes
+    runs-on: macos-latest # the app for Safari needs macOS
     timeout-minutes: 10
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -87,7 +87,7 @@ jobs:
             echo
             echo '| Archive | Size | SHA-256 |'
             echo '| --- | --- | --- |'
-            for file in *.zip *.crx *.xpi; do
+            for file in *.zip *.crx *.xpi *.user.js; do
               echo "| $file | $(($(wc -c < "$file"))) B | \`$(cut -d ' ' -f 1 "$file.sha256")\` |"
             done
           } >> "$GITHUB_STEP_SUMMARY"
@@ -143,6 +143,13 @@ jobs:
           cd dist
           sha256sum -c ./*.sha256
           unzip twitch-stall-rescue.zip -d extension
+      - name: Run the userscript
+        env:
+          RESCUE_JS: dist/twitch-stall-rescue.user.js
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          [ "$(awk '$2 == "@version" { print $3 }' "$RESCUE_JS")" = "$VERSION" ]
+          node --test test/rescue.test.mjs
       - name: Fix the runner's Edge, which can't start with its sandbox
         run: sudo chmod 4755 /opt/microsoft/msedge/msedge-sandbox
       - name: Run the zip in Chrome and Edge
