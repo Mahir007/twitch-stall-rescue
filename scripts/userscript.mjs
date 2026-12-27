@@ -1,5 +1,3 @@
-// Makes the extension's script a userscript for Tampermonkey, Violentmonkey and Userscripts.
-// Name, description and sites come from the extension's manifest.
 export function userscript({ manifest, version, code }) {
   const { name, description, author, homepage_url: home, content_scripts: [{ matches }] } = manifest;
   const latest = `${home}/releases/latest/download/twitch-stall-rescue.user.js`;

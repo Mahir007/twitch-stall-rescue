@@ -1,4 +1,3 @@
-// The app that brings the extension to Safari. Its window says how to turn the extension on.
 import SwiftUI
 
 @main
@@ -11,7 +10,7 @@ struct TwitchStallRescue: App {
     }
 
     var body: some Scene {
-        Window("Twitch Stall Rescue", id: "main") { // the app quits when it closes
+        Window("Twitch Stall Rescue", id: "main") {
             Instructions()
         }
         .windowStyle(.hiddenTitleBar)

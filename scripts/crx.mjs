@@ -1,9 +1,7 @@
-// Signs a zip as a .crx for Chrome and Edge. As a command, checks a .crx and prints its extension ID:
-//   node scripts/crx.mjs <file.crx>
-// Format: https://chromium.googlesource.com/chromium/src/+/main/components/crx_file/crx3.proto
 import { createHash, createPublicKey, sign, verify } from "node:crypto";
 import { readFileSync } from "node:fs";
 
+// https://chromium.googlesource.com/chromium/src/+/main/components/crx_file/crx3.proto
 const uint32 = (value) => { const bytes = Buffer.alloc(4); bytes.writeUInt32LE(value); return bytes; };
 const varint = (value) => (value < 128 ? [value] : [(value % 128) | 128, ...varint(Math.floor(value / 128))]);
 const field = (number, data) => Buffer.concat([Buffer.from([...varint(number * 8 + 2), ...varint(data.length)]), data]);

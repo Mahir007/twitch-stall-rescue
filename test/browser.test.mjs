@@ -1,13 +1,3 @@
-// Loads the extension in real browsers, on a fake twitch.tv whose video downloads go silent.
-//
-//   CHROME=<path> EDGE=<path> FIREFOX=<path> SAFARI=<path of safaridriver> node --test test/browser.test.mjs
-//
-// Safari needs `sudo safaridriver --enable` once, and www.twitch.tv and video.ttvnw.net in /etc/hosts as 127.0.0.1.
-// It asks for permission before an extension runs on a site, which its driver can't give. So the test only
-// checks that Safari accepts the extension, and puts the extension's script in the page itself.
-// EXTENSION is what to load: a folder (default: extension), an .xpi for Firefox, or "installed" if
-// the browser already has it. VERSION is the version a folder should have.
-// Needs openssl, for a throwaway certificate.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -19,13 +9,14 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { startBrowser } from "./browsers.mjs";
 
+// A folder, an .xpi for Firefox, or "installed" if the browser already has the extension.
 const { EXTENSION = fileURLToPath(new URL("../extension", import.meta.url)) } = process.env;
 const extension = EXTENSION === "installed" ? undefined : resolve(EXTENSION);
 const SIZE = 400_000;
 const requests = {};
 let server, port;
 
-// Like Twitch's player: a worker from a blob that is revoked straight away. It reports each piece's size.
+// Like Twitch's player: a worker from a blob that is revoked straight away.
 const PAGE = `<!doctype html><script>
   const code = "onmessage = async ({ data }) => {" +
     "const body = await (await fetch(data)).arrayBuffer();" +
@@ -84,13 +75,14 @@ describe("in a browser", { concurrency: true }, () => {
     chrome: chromium,
     edge: chromium,
     firefox: { prefs: { "network.dns.forceResolve": "127.0.0.1" } },
+    // Safari's driver can't give an extension permission to run on a site, so the page has the script itself.
     safari: { page: "script" },
   };
   for (const [name, { args, prefs, page = "" }] of Object.entries(browsers)) {
     const path = process.env[name.toUpperCase()];
     it(name, { skip: !path && `${name.toUpperCase()} isn't set`, timeout: 180_000 }, async ({ signal }) => {
       const browser = await startBrowser({ path, extension, args, prefs });
-      signal.addEventListener("abort", browser.close); // on a timeout
+      signal.addEventListener("abort", browser.close);
       try {
         // An installed extension can start later than the first page.
         do {

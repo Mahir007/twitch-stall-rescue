@@ -1,4 +1,3 @@
-// Builds the Mac app that brings the extension to Safari. Needs macOS and Xcode's command line tools.
 import { execFile } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,7 +11,6 @@ const MACOS = "13.0";
 const SAFARI = "18.0";
 const CPUS = { arm64: "apple-m1", x86_64: "haswell" }; // haswell is x86-64-v3, a name Swift doesn't know
 
-// Packs the app into zipPath. extensionZip is the packed extension and sources the folder with the app's code.
 export async function buildApp({ version, extensionZip, sources, zipPath, time }) {
   const run = (command, args, options) => promisify(execFile)(command, args, options);
   const temp = realpathSync(mkdtempSync(join(tmpdir(), "stall-rescue-app-")));
