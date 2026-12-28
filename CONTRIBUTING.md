@@ -6,15 +6,17 @@ Users get the extension for Safari in an app, because Safari removes a temporary
 
 ## How it works
 
-Live video comes in segments, files with a few seconds of video each. Sometimes a segment's download goes silent, and the player freezes while it waits. Twitch's player calls `fetch()` in a web worker made from a blob, where a content script can't run. So `extension/rescue.js` runs in the page before Twitch's scripts, replaces `Worker`, and adds its own `fetch()` to the start of the worker's code. The new `fetch()` passes everything through except GET requests for live video segments, which `isVideo()` recognises by their URL.
+Live video comes in segments, files with a few seconds of video each. Sometimes a segment's download goes silent, and the player freezes while it waits. Twitch's player calls `fetch()` in a web worker made from a blob, where a content script can't run. So `extension/rescue.js` runs in the page before Twitch's scripts, replaces `Worker`, and adds its own `fetch()` to the start of the worker's code. The new `fetch()` passes everything through except GET requests for live video, which the `VIDEO` pattern recognises by their URL.
 
-The `install()` function in `rescue.js` replaces `fetch()`. It's copied into the worker as text, so it can't use anything outside itself.
+The `rescueVideo()` function in `rescue.js` replaces `fetch()`. It's copied into the worker as text, so it can't use anything outside itself.
 
 When a segment gets no data for one second, it's requested again. The first request stays open meanwhile, because its data can start arriving again. The new request starts from the beginning of the segment, and the bytes the player already has are skipped. Whichever request brings new bytes first is kept and the others are closed. If the kept one goes silent too, the segment is requested again.
 
-A segment is retried up to three times: after one second without data, then after another two seconds, then after another four. All of a player's segments together get at most 12 retries a minute, so a bad network doesn't cause a flood of requests. At either limit, the requests already open stay open.
+The servers for segments only speak HTTP/1.1, so a new request uses another connection. That can be an older one that has gone silent too, so a segment is retried up to three times, each time after another second without data. All of a player's downloads together get at most 12 retries a minute, so a bad network doesn't cause a flood of requests. At either limit, the requests already open stay open.
 
-The one-second limit comes from measurements on live streams. Healthy downloads paused for 0.52 seconds at most, and with Twitch's Low Latency setting on, the player has 2 to 3 seconds of video buffered. One second is longer than any healthy pause and leaves time for a retry.
+The one-second limit comes from measurements on live streams. The longest pause in 1,238 healthy downloads was 0.91 seconds, and with Twitch's Low Latency setting on, the player has 2 to 3 seconds of video buffered. One second is longer than any healthy pause and leaves time for a retry.
+
+About every two seconds, the player also downloads a playlist, which lists the newest segments. If that goes silent, the player waits 30 seconds before it tries again. So a playlist is retried like a segment, but only while none of it has arrived, because the next copy can be a newer one that doesn't continue the first. Playlists come over HTTP/2, so the retry uses the same connection. That still helps with a router that lets data in again once the browser sends something.
 
 Chat is a WebSocket to `irc-ws.chat.twitch.tv`. When a router stops letting its data in, no message arrives until the browser sends something on it. Chrome's TCP keep-alive does that after 45 seconds, and Twitch's own check after about 5 minutes. If that check gets no answer in 10 seconds, Twitch closes the connection, but only opens a new one when the browser says the old one is closed. On a dead connection, that took another 20 seconds in Firefox and 60 seconds in Chrome.
 
@@ -52,7 +54,7 @@ Run `SAFARI=safaridriver node --test test/browser.test.mjs`, then remove the lin
 
 Safari asks for permission before an extension runs on a site, and `safaridriver` can't give it. So the test checks that Safari accepts the extension, then tests `rescue.js` as part of the page instead of through the extension.
 
-No test runs the userscript in a userscript manager. After changing its metadata, [build](#build-and-release) it, turn off the extension and install the `.user.js` from `dist` in Tampermonkey, Violentmonkey and the Userscripts app. Then open a live stream, choose the player's worker in the console's list of contexts and run `fetch.toString()`. If the script started in time, the result contains `isVideo`. If no context gives that result, it started too late or didn't run.
+No test runs the userscript in a userscript manager. After changing its metadata, [build](#build-and-release) it, turn off the extension and install the `.user.js` from `dist` in Tampermonkey, Violentmonkey and Userscripts. In Safari, test Tampermonkey too. Then open a live stream, choose the player's worker in the console's list of contexts and run `fetch.toString()`. If the script started in time, the result contains `fetchVideo`. If no context gives that result, it started too late or didn't run.
 
 The tests don't play Twitch itself, so watch a live stream before a release, in Safari too, and check that it plays as usual.
 

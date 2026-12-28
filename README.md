@@ -4,7 +4,7 @@
 
 A browser extension for Twitch streams and chats that freeze because a connection goes silent. Some routers lose track of open connections: no more data arrives, but the browser isn't told and keeps waiting. The Low Latency option in Twitch's player settings makes the freezes worse, because less video is buffered.
 
-When a video download gets no data for a second, the extension retries it: it requests the same piece of video over a new connection and gives the player the part it's missing. When chat gets no data for five seconds, the extension checks its connection. That usually brings back the missing messages, and if there's no answer within ten seconds, Twitch reconnects to chat. It works in Chrome, Edge, Firefox and Safari. There's also a [userscript](#userscript) that does the same.
+When a video download gets no data for a second, the extension retries it: it requests the same piece of video again and gives the player the part it's missing. When chat gets no data for five seconds, the extension checks its connection. That usually brings back the missing messages, and if there's no answer within ten seconds, Twitch reconnects to chat. It works in Chrome, Edge, Firefox and Safari. There's also a [userscript](#userscript) that does the same.
 
 ## Install
 
@@ -71,7 +71,7 @@ The script hasn't been tested on an iPhone or iPad.
 
 It only runs on twitch.tv, and only changes how live video is downloaded and how chat stays connected, not past broadcasts or clips. When Twitch has to reconnect to chat, messages sent in the meantime are lost. It doesn't collect any data. There are no settings.
 
-Each time video carries on over a new connection, it writes a message such as `Twitch Stall Rescue video Switched to a new connection after 1.0 s without data` to the browser console. It also writes one when Twitch has to reconnect to chat, but not when the messages come back by themselves.
+Each time a retry brings the video back, it writes a message such as `Twitch Stall Rescue video Continued with a new request after 1.1 s without data` to the browser console. It also writes one when Twitch has to reconnect to chat, but not when the messages come back by themselves.
 
 ## Troubleshooting
 
@@ -79,8 +79,8 @@ Each time video carries on over a new connection, it writes a message such as `T
 
 Open the browser's developer tools (F12, or Cmd+Option+I on a Mac; in Safari, first turn on Show features for web developers in the Advanced tab of its settings) and look for `Twitch Stall Rescue video` in the Console tab around the time of a freeze.
 
-- If it's there, the extension or userscript got the video over a new connection, but maybe too late for the player. Turn off Low Latency in the player's settings to give it more time.
-- If it isn't there, check that the extension or userscript is turned on and reload the tab. If it was already on, the new connections failed too, or the cause is something else, such as a slow connection. Lowering the video quality helps with a slow connection.
+- If it's there, the extension or userscript got the video back, but maybe too late for the player. Turn off Low Latency in the player's settings to give it more time.
+- If it isn't there, check that the extension or userscript is turned on and reload the tab. If it was already on, the retries failed too, or the cause is something else, such as a slow connection. Lowering the video quality helps with a slow connection.
 
 The userscript can also start too late. If Twitch's player loads first, the script does nothing for the video until you reload the tab. If this keeps happening, it depends on your userscript manager:
 

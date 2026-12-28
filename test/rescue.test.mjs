@@ -29,12 +29,11 @@ const server = http.createServer(async (request, response) => {
   await pieces[piece](seen.count, response, send);
 });
 
-function player({ fetch: pageFetch } = {}) {
+const toServer = (input, init) => fetch(String(input.url ?? input).replace("https://a.hls.ttvnw.net", `http://127.0.0.1:${port}`), init);
+
+function player({ fetch = toServer } = {}) {
   const logs = [];
-  const native = (input, init) => fetch(String(input.url ?? input).replace("https://a.hls.ttvnw.net", `http://127.0.0.1:${port}`), init);
   const window = {
-    location: { href: "https://www.twitch.tv/channel" },
-    fetch: pageFetch ?? native,
     Worker: class { constructor(url) { this.url = url; } },
     WebSocket: class extends EventTarget {
       static OPEN = 1;
@@ -53,16 +52,21 @@ function player({ fetch: pageFetch } = {}) {
       }
     },
   };
+  const shared = { Response, ReadableStream, AbortController, setTimeout, clearTimeout, performance, console: { info: (text) => logs.push(text) } };
   vm.runInNewContext(SCRIPT, {
-    window, URL, Response, ReadableStream, AbortController, Blob, setTimeout, clearTimeout, performance, CloseEvent,
-    console: { info: (text) => logs.push(text) },
+    ...shared, window, CloseEvent,
+    XMLHttpRequest: class { open() {} send() { this.responseText = "self.ranTwitchsCode = true;"; } },
+    Blob: class { constructor(parts) { this.code = parts.join(""); } },
+    URL: { createObjectURL: ({ code }) => code },
   });
-  const get = async (piece, behaviour, init) => {
+  const worker = { fetch };
+  vm.runInNewContext(new window.Worker("blob:https://www.twitch.tv/1").url, { ...shared, self: worker });
+  const get = async (piece, behaviour, init, kind = "segment") => {
     pieces[piece] = behaviour;
-    const response = await window.fetch(`https://a.hls.ttvnw.net/v1/segment/${piece}`, init);
+    const response = await worker.fetch(`https://a.hls.ttvnw.net/v1/${kind}/${piece}`, init);
     return { response, body: Buffer.from(await response.arrayBuffer()) };
   };
-  return { window, logs, get };
+  return { window, worker, logs, get };
 }
 const assertWhole = (body) => assert.ok(body.equals(DATA), `got ${body.length} bytes that differ from the original`);
 const whole = async (response, send) => { await send(0, DATA.length); response.end(); };
@@ -131,12 +135,26 @@ describe("rescue.js", { concurrency: true }, () => {
       if (n === 2) return response.writeHead(404).end();
       if (n === 3) { await send(0, 1000); return response.end(); }
       await send(0, 150_000);
-      await sleep(3500);
+      await sleep(2500);
       await send(150_000, DATA.length);
       response.end();
     });
     assertWhole(body);
     assert.equal(requests.refused.count, 3);
+  });
+
+  it("carries on with the retry when the first request is reset", async () => {
+    const { get, logs } = player();
+    const { body } = await get("resetlate", async (n, response, send) => {
+      await send(0, 100_000);
+      await sleep(n === 1 ? 1300 : 700);
+      if (n === 1) return response.destroy();
+      await send(100_000, DATA.length);
+      response.end();
+    });
+    assertWhole(body);
+    assert.equal(requests.resetlate.count, 2);
+    assert.equal(logs.length, 1);
   });
 
   it("ignores a late error from the first request", async () => {
@@ -180,17 +198,27 @@ describe("rescue.js", { concurrency: true }, () => {
 
   it("stops after three retries, and closes everything when the player gives up", async () => {
     const { get } = player();
-    await assert.rejects(get("dead", (n, response, send) => send(0, 1000), { signal: AbortSignal.timeout(8500) }), { name: "TimeoutError" });
+    await assert.rejects(get("dead", (n, response, send) => send(0, 1000), { signal: AbortSignal.timeout(4500) }), { name: "TimeoutError" });
     assert.equal(requests.dead.count, 4);
     await sleep(300);
     assert.deepEqual([requests.dead.count, requests.dead.open], [4, 0]);
   });
 
+  it("asks for a playlist again, but doesn't join two copies", async () => {
+    const { get } = player();
+    const { body } = await get("playlist", (n, response, send) => (n === 1 ? undefined : whole(response, send)), {}, "playlist");
+    assertWhole(body);
+    assert.equal(requests.playlist.count, 2);
+    const signal = AbortSignal.timeout(2500);
+    await assert.rejects(get("halfplaylist", (n, response, send) => send(0, 1000), { signal }, "playlist"), { name: "TimeoutError" });
+    assert.equal(requests.halfplaylist.count, 1);
+  });
+
   it("doesn't retry after the player cancels", async () => {
-    const { window, get } = player();
+    const { worker, get } = player();
     await assert.rejects(get("aborted", silentAfter(1000), { signal: AbortSignal.timeout(300) }), { name: "TimeoutError" });
     pieces.cancelled = silentAfter(1000);
-    const response = await window.fetch("https://a.hls.ttvnw.net/v1/segment/cancelled");
+    const response = await worker.fetch("https://a.hls.ttvnw.net/v1/segment/cancelled");
     const reader = response.body.getReader();
     await reader.read();
     await reader.cancel();
@@ -222,19 +250,34 @@ describe("rescue.js", { concurrency: true }, () => {
 
   it("only touches Twitch video", async () => {
     const calls = [];
-    const { window } = player({ fetch: (...args) => { calls.push(args); return "untouched"; } });
+    const { window, worker } = player({ fetch: (...args) => { calls.push(args); return "untouched"; } });
+    assert.equal(worker.ranTwitchsCode, true);
+    const videos = [
+      "https://a.hls.ttvnw.net/v1/segment/x",
+      "https://a.j.cloudfront.hls.ttvnw.net/s1/v1/segment/x?dna=y",
+      "https://euw11.playlist.ttvnw.net/v1/playlist/x.m3u8",
+      new URL("https://a.hls.live-video.net/v1/segment/x"),
+      new Request("https://a.hls.ttvnw.net/v1/segment/x"),
+    ];
+    for (const video of videos) {
+      await worker.fetch(video);
+      assert.ok(calls.pop()[1].signal, String(video.url ?? video));
+    }
     const others = [
       ["https://gql.twitch.tv/gql", { method: "POST" }],
-      ["https://a.hls.ttvnw.net/v1/playlist/x.m3u8"],
-      ["https://a.hls.ttvnw.net/v1/segment/x", { method: "HEAD" }],
+      ["https://usher.ttvnw.net/api/v2/channel/hls/x.m3u8"],
+      ["https://a.hls.live-video.net/v1/segment/x", { method: "POST" }], // the player's telemetry
+      [new Request("https://a.hls.live-video.net/v1/segment/x", { method: "POST" })],
       ["https://example.com/v1/segment/x"],
       ["https://evilttvnw.net/v1/segment/x"],
+      ["https://a.ttvnw.net.example.com/v1/segment/x"],
       ["https://example.com/?https://a.hls.ttvnw.net/v1/segment/x"],
       ["/relative"], [undefined], [null], ["https://["],
     ];
-    for (const args of others) assert.equal(window.fetch(...args), "untouched");
+    for (const args of others) assert.equal(worker.fetch(...args), "untouched");
     assert.equal(calls.length, others.length);
-    assert.equal(new window.Worker("https://www.twitch.tv/worker.js").url, "https://www.twitch.tv/worker.js");
+    for (const url of ["https://www.twitch.tv/worker.js", new URL("https://www.twitch.tv/worker.js")]) assert.equal(new window.Worker(url).url, url);
+    assert.equal(new window.Worker("blob:x", { type: "module" }).url, "blob:x");
   });
 });
 
