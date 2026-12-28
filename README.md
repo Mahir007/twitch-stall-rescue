@@ -64,14 +64,14 @@ In Chrome, Edge and Firefox:
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
 2. In Chrome, open the manager's details on `chrome://extensions` and turn on Allow User Scripts. In Edge, turn on Developer mode on `edge://extensions`.
-3. Open [twitch-stall-rescue.user.js](https://raw.githubusercontent.com/Mahir007/twitch-stall-rescue/userscript/twitch-stall-rescue.user.js) and choose Install.
+3. Open [twitch-stall-rescue.user.js](https://raw.githubusercontent.com/Mahir007/twitch-stall-rescue/updates/twitch-stall-rescue.user.js) and choose Install.
 
 In Safari on a Mac, use Userscripts, which is free, or Tampermonkey, which costs money but updates the script by itself. Both are in the App Store.
 
 With [Userscripts](https://apps.apple.com/app/userscripts/id1463298887):
 
 1. Install Userscripts and turn it on in the Extensions tab of Safari's settings.
-2. Open [twitch-stall-rescue.user.js](https://raw.githubusercontent.com/Mahir007/twitch-stall-rescue/userscript/twitch-stall-rescue.user.js), click the Userscripts button next to the address bar and choose Always Allow on This Website.
+2. Open [twitch-stall-rescue.user.js](https://raw.githubusercontent.com/Mahir007/twitch-stall-rescue/updates/twitch-stall-rescue.user.js), click the Userscripts button next to the address bar and choose Always Allow on This Website.
 3. Click the button again, choose Click to install, then Install.
 4. Open twitch.tv, click the button and choose Always Allow on This Website.
 
@@ -80,7 +80,7 @@ To update the script, click the Userscripts button, then the cloud button, and c
 With [Tampermonkey](https://apps.apple.com/app/tampermonkey/id6738342400):
 
 1. Install Tampermonkey and turn it on in the Extensions tab of Safari's settings.
-2. Open [twitch-stall-rescue.user.js](https://raw.githubusercontent.com/Mahir007/twitch-stall-rescue/userscript/twitch-stall-rescue.user.js), click the Tampermonkey button next to the address bar and choose Always Allow on This Website. Tampermonkey also needs this for updates.
+2. Open [twitch-stall-rescue.user.js](https://raw.githubusercontent.com/Mahir007/twitch-stall-rescue/updates/twitch-stall-rescue.user.js), click the Tampermonkey button next to the address bar and choose Always Allow on This Website. Tampermonkey also needs this for updates.
 3. Reload the page. On the page that opens, choose Install.
 4. Open twitch.tv, click the button and choose Always Allow on This Website.
 

@@ -73,8 +73,6 @@ jobs:
           unzip -l dist/twitch-stall-rescue.xpi | grep META-INF/mozilla.rsa
           cd dist
           sha256sum twitch-stall-rescue.xpi > twitch-stall-rescue.xpi.sha256
-      - name: Write the files browsers find updates with
-        run: node scripts/updates.mjs "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" dist
       - uses: actions/upload-artifact@v7
         with:
           name: release
@@ -130,15 +128,17 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file notes.md --prerelease="$PRERELEASE" --verify-tag
           fi
-      # Safari downloads release files, and userscript managers can only install a script that it shows.
-      - name: Push the userscript to its branch
+      # The userscript is here because Safari downloads release files, and managers can only install a script that it shows.
+      - name: Push the files installed copies update from
         if: ${{ !contains(needs.version.outputs.version, '-') }}
         run: |
-          file=twitch-stall-rescue.user.js
-          blob=$(git hash-object -w "dist/$file")
-          tree=$(printf '100644 blob %s\t%s\n' "$blob" "$file" | git mktree)
+          node scripts/updates.mjs "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" dist
+          tree=$(for file in twitch-stall-rescue.user.js updates.json updates.xml; do
+            blob=$(git hash-object -w "dist/$file")
+            printf '100644 blob %s\t%s\n' "$blob" "$file"
+          done | git mktree)
           commit=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -m "$GITHUB_REF_NAME")
-          git push --force origin "$commit:refs/heads/userscript"
+          git push --force origin "$commit:refs/heads/updates"
       - name: Delete the run's artifact
         run: |
           id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "release") | .id')

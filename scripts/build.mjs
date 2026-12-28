@@ -29,7 +29,7 @@ function pack(manifest) {
 }
 
 // Only a .crx can use update_url. Browsers don't update an unpacked zip.
-const crxZip = pack({ ...manifest, update_url: `${manifest.homepage_url}/releases/latest/download/updates.xml` });
+const crxZip = pack({ ...manifest, update_url: new URL("updates.xml", manifest.browser_specific_settings.gecko.update_url).href });
 const zip = pack(manifest); // replaces the .crx one
 if (!process.env.CRX_KEY) console.warn("CRX_KEY isn't set, so the .crx gets a different extension ID in every build.");
 const crx = packCrx(crxZip, process.env.CRX_KEY || generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey);

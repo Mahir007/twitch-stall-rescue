@@ -1,7 +1,7 @@
 export function userscript({ manifest, version, code }) {
-  const { name, description, author, homepage_url: home, content_scripts: [{ matches }] } = manifest;
+  const { name, description, author, homepage_url: home, content_scripts: [{ matches }], browser_specific_settings: { gecko } } = manifest;
   const raw = home.replace("github.com", "raw.githubusercontent.com");
-  const latest = `${raw}/userscript/twitch-stall-rescue.user.js`;
+  const latest = new URL("twitch-stall-rescue.user.js", gecko.update_url).href;
   const metadata = [
     ["name", name],
     ["namespace", home],
