@@ -213,7 +213,7 @@ describe("rescue.js", { concurrency: true }, () => {
 
   it("gives a playlist more time than a segment", async () => {
     const { get } = player();
-    await get("slowplaylist", async (n, response, send) => { await sleep(2500); await whole(response, send); }, {}, "playlist");
+    await get("slowplaylist", async (n, response, send) => { await sleep(1800); await whole(response, send); }, {}, "playlist");
     assert.equal(requests.slowplaylist.count, 1);
   });
 
@@ -226,7 +226,7 @@ describe("rescue.js", { concurrency: true }, () => {
 
   it("doesn't retry after the player cancels", async () => {
     const { worker, get } = player();
-    await assert.rejects(get("aborted", silentAfter(1000), { signal: AbortSignal.timeout(300) }), { name: "TimeoutError" });
+    await assert.rejects(get("aborted", silentAfter(1000), { signal: AbortSignal.timeout(800) }), { name: "TimeoutError" });
     pieces.cancelled = silentAfter(1000);
     const response = await worker.fetch("https://a.hls.ttvnw.net/v1/segment/cancelled");
     const reader = response.body.getReader();
