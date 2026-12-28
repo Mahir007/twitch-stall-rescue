@@ -12,6 +12,7 @@
   function rescueVideo(log) {
     const VIDEO = /^https:\/\/[\w.-]+\.(ttvnw|live-video)\.net(:\d+)?\/(\w+\/)?v1\/(segment|playlist)\//;
     const SILENCE_MS = 1000; // healthy downloads never paused for more than about 900 ms
+    const PLAYLIST_SILENCE_MS = 3000; // on a slow connection, playlists waited up to 2.4 s behind video
     const MAX_RETRIES = 3;
     const MAX_PER_MINUTE = 12; // so a bad network can't cause a flood of requests
     const nativeFetch = self.fetch;
@@ -53,7 +54,7 @@
       const watch = () => {
         // The next copy of a playlist can be a newer one, which doesn't continue the first.
         if (retries >= MAX_RETRIES || (isPlaylist && delivered)) return;
-        const left = SILENCE_MS - (performance.now() - lastActivity);
+        const left = (isPlaylist ? PLAYLIST_SILENCE_MS : SILENCE_MS) - (performance.now() - lastActivity);
         if (left > 0) {
           timer = setTimeout(watch, left);
         } else if (mayRetry()) {

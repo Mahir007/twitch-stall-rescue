@@ -204,12 +204,22 @@ describe("rescue.js", { concurrency: true }, () => {
     assert.deepEqual([requests.dead.count, requests.dead.open], [4, 0]);
   });
 
-  it("asks for a playlist again, but doesn't join two copies", async () => {
+  it("asks for a silent playlist again", async () => {
     const { get } = player();
     const { body } = await get("playlist", (n, response, send) => (n === 1 ? undefined : whole(response, send)), {}, "playlist");
     assertWhole(body);
     assert.equal(requests.playlist.count, 2);
-    const signal = AbortSignal.timeout(2500);
+  });
+
+  it("gives a playlist more time than a segment", async () => {
+    const { get } = player();
+    await get("slowplaylist", async (n, response, send) => { await sleep(2500); await whole(response, send); }, {}, "playlist");
+    assert.equal(requests.slowplaylist.count, 1);
+  });
+
+  it("doesn't join two copies of a playlist", async () => {
+    const { get } = player();
+    const signal = AbortSignal.timeout(4000);
     await assert.rejects(get("halfplaylist", (n, response, send) => send(0, 1000), { signal }, "playlist"), { name: "TimeoutError" });
     assert.equal(requests.halfplaylist.count, 1);
   });
