@@ -1,6 +1,7 @@
 export function userscript({ manifest, version, code }) {
   const { name, description, author, homepage_url: home, content_scripts: [{ matches }] } = manifest;
-  const latest = `${home}/releases/latest/download/twitch-stall-rescue.user.js`;
+  const raw = home.replace("github.com", "raw.githubusercontent.com");
+  const latest = `${raw}/userscript/twitch-stall-rescue.user.js`;
   const metadata = [
     ["name", name],
     ["namespace", home],
@@ -10,7 +11,7 @@ export function userscript({ manifest, version, code }) {
     ["license", "MIT"],
     ["homepageURL", home],
     ["supportURL", `${home}/issues`],
-    ["icon", `${home.replace("github.com", "raw.githubusercontent.com")}/main/extension/icons/128.png`],
+    ["icon", `${raw}/main/extension/icons/128.png`],
     ...matches.map((match) => ["match", match]),
     ["run-at", "document-start"],
     // The script has to replace the page's own Worker. "none" keeps Tampermonkey in the page,

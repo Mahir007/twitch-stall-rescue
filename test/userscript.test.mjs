@@ -19,6 +19,6 @@ it("puts the metadata the managers need above the extension's script", () => {
   assert.deepEqual(values("run-at"), ["document-start"]);
   assert.deepEqual(values("grant"), ["none"]);
   assert.deepEqual(values("inject-into"), ["page"]);
-  const latest = `${manifest.homepage_url}/releases/latest/download/twitch-stall-rescue.user.js`;
+  const latest = "https://raw.githubusercontent.com/Mahir007/twitch-stall-rescue/userscript/twitch-stall-rescue.user.js";
   assert.deepEqual([...values("updateURL"), ...values("downloadURL")], [latest, latest]);
 });
