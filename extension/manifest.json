@@ -4,7 +4,7 @@
   "short_name": "Stall Rescue",
   "version": "0.0.0",
   "version_name": "0.0.0-dev",
-  "description": "When a Twitch video download goes silent, fetches the rest over a new connection so the stream doesn't freeze.",
+  "description": "Keeps Twitch streams and chat from freezing when a network connection goes silent.",
   "author": "Mahir007",
   "homepage_url": "https://github.com/Mahir007/twitch-stall-rescue",
   "icons": {

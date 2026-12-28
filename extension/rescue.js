@@ -158,4 +158,46 @@
       super(withFix(url, options), options);
     }
   };
+
+  // Twitch itself only checks its chat connection every 5 minutes.
+  const watchChat = (socket) => {
+    const PING_AFTER_MS = 5000; // the longer the silence, the longer Twitch's server waits before it sends lost data again
+    const ANSWER_WITHIN_MS = 10000;
+    let timer;
+
+    const waitForData = () => {
+      clearTimeout(timer);
+      timer = setTimeout(ping, PING_AFTER_MS);
+    };
+    // Sending anything makes the router let data in again, so usually nothing is lost.
+    const ping = () => {
+      if (socket.readyState !== WebSocket.OPEN) return;
+      socket.send("PING");
+      timer = setTimeout(reconnect, ANSWER_WITHIN_MS);
+    };
+    const reconnect = () => {
+      if (socket.readyState !== WebSocket.OPEN) return;
+      console.info("[Twitch Stall Rescue] Chat stopped answering, so Twitch has to reconnect it.");
+      // On a dead connection the browser's own close event comes up to a minute later, and Twitch would reconnect again.
+      socket.dispatchEvent(new CloseEvent("close", { code: 1006 }));
+      socket.onclose = null;
+      socket.close();
+    };
+
+    socket.addEventListener("message", waitForData);
+    socket.addEventListener("close", () => clearTimeout(timer));
+    waitForData();
+  };
+
+  // A userscript can start after Twitch has connected to chat. This finds the connection when Twitch next uses it.
+  const watched = new WeakSet();
+  const { WebSocket } = window;
+  const nativeSend = WebSocket.prototype.send;
+  WebSocket.prototype.send = function send(data) {
+    if (!watched.has(this) && /^wss:\/\/irc-ws\.chat\.twitch\.tv[:/]/.test(this.url)) {
+      watched.add(this);
+      watchChat(this);
+    }
+    return nativeSend.call(this, data);
+  };
 })();

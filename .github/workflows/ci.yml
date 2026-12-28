@@ -122,7 +122,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           sudo safaridriver --enable
-          echo '127.0.0.1 www.twitch.tv video.ttvnw.net' | sudo tee -a /etc/hosts
+          echo '127.0.0.1 www.twitch.tv video.ttvnw.net irc-ws.chat.twitch.tv' | sudo tee -a /etc/hosts
           node --test test/browser.test.mjs
 
   check:

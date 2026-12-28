@@ -2,9 +2,9 @@
 
 # Twitch Stall Rescue
 
-A browser extension for Twitch streams that freeze because a connection goes silent. Some routers lose track of open connections: no more data arrives, but the browser isn't told and keeps waiting. The Low Latency option in Twitch's player settings makes the freezes worse, because less video is buffered.
+A browser extension for Twitch streams and chats that freeze because a connection goes silent. Some routers lose track of open connections: no more data arrives, but the browser isn't told and keeps waiting. The Low Latency option in Twitch's player settings makes the freezes worse, because less video is buffered.
 
-When a video download gets no data for a second, the extension retries it: it requests the same piece of video over a new connection and gives the player the part it's missing. It works in Chrome, Edge, Firefox and Safari. There's also a [userscript](#userscript) that does the same.
+When a video download gets no data for a second, the extension retries it: it requests the same piece of video over a new connection and gives the player the part it's missing. When chat gets no data for five seconds, the extension checks its connection. That usually brings back the missing messages, and if there's no answer within ten seconds, Twitch reconnects to chat. It works in Chrome, Edge, Firefox and Safari. There's also a [userscript](#userscript) that does the same.
 
 ## Install
 
@@ -69,9 +69,9 @@ The script hasn't been tested on an iPhone or iPad.
 
 ## What it does and doesn't do
 
-It only runs on twitch.tv, and only changes how live video is downloaded, not past broadcasts, clips or chat. It doesn't collect any data. There are no settings.
+It only runs on twitch.tv, and only changes how live video is downloaded and how chat stays connected, not past broadcasts or clips. When Twitch has to reconnect to chat, messages sent in the meantime are lost. It doesn't collect any data. There are no settings.
 
-Each time it carries on over a new connection, it writes a message such as `[Twitch Stall Rescue] No data for 1.0 s, carried on over a new connection.` to the browser console.
+Each time video carries on over a new connection, it writes a message such as `[Twitch Stall Rescue] No data for 1.0 s, carried on over a new connection.` to the browser console. It also writes one when Twitch has to reconnect to chat, but not when the messages come back by themselves.
 
 ## Troubleshooting
 

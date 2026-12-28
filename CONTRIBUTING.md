@@ -16,7 +16,13 @@ A segment is retried up to three times: after one second without data, then afte
 
 The one-second limit comes from measurements on live streams. Healthy downloads paused for 0.52 seconds at most, and with Twitch's Low Latency setting on, the player has 2 to 3 seconds of video buffered. One second is longer than any healthy pause and leaves time for a retry.
 
-Besides the extension, there's a userscript, for people who use Tampermonkey, Violentmonkey or the Userscripts app for Safari. It's `rescue.js` with a metadata block on top. `scripts/userscript.mjs` makes that block from the extension's manifest. The script has to start before Twitch makes the player's worker, or it does nothing for that player. Userscript managers can start a script late, after the page's own scripts, and then reloading the page gives it another chance. The Userscripts app has the least time to spare. In tests on live streams it always started the script in time, but often by only about 0.03 seconds.
+Chat is a WebSocket to `irc-ws.chat.twitch.tv`. When a router stops letting its data in, no message arrives until the browser sends something on it. Chrome's TCP keep-alive does that after 45 seconds, and Twitch's own check after about 5 minutes. If that check gets no answer in 10 seconds, Twitch closes the connection, but only opens a new one when the browser says the old one is closed. On a dead connection, that took another 20 seconds in Firefox and 60 seconds in Chrome.
+
+So `rescue.js` replaces `WebSocket.prototype.send`, watches the chat connection from the first time Twitch sends something on it, and sends Twitch's chat command `PING` after five seconds without data. The server then sends what was lost again. It waits longer before each new try, so a later ping would also mean a longer wait for its answer. If nothing arrives within ten seconds of the ping, `rescue.js` gives Twitch's code a `close` event, and Twitch reconnects after a few seconds.
+
+Twitch's other WebSocket, `hermes.twitch.tv`, carries things such as polls and channel points. Its server sends something at least every 15 seconds, and Twitch reconnects by itself when that stops.
+
+Besides the extension, there's a userscript, for people who use Tampermonkey, Violentmonkey or the Userscripts app for Safari. It's `rescue.js` with a metadata block on top. `scripts/userscript.mjs` makes that block from the extension's manifest. The script has to start before Twitch makes the player's worker, or it does nothing for that player's video. Userscript managers can start a script late, after the page's own scripts, and then reloading the page gives it another chance. The Userscripts app has the least time to spare. In tests on live streams it always started the script in time, but often by only about 0.03 seconds.
 
 ## Tests
 
@@ -36,10 +42,10 @@ CHROME=google-chrome EDGE=microsoft-edge FIREFOX=firefox node --test test/browse
 
 The test loads the `extension` folder. To test something else, set `EXTENSION` to another folder, to an `.xpi` in Firefox, or to `installed` if the browser already has the extension. With a folder, you can also set `VERSION` to check the `version_name` in its manifest.
 
-To test in Safari, run `sudo safaridriver --enable` once. Then add this line to `/etc/hosts`, which sends Safari to the local server when it opens Twitch or its video host:
+To test in Safari, run `sudo safaridriver --enable` once. Then add this line to `/etc/hosts`, which sends Safari to the local server when it opens Twitch, its video host or its chat server:
 
 ```
-127.0.0.1 www.twitch.tv video.ttvnw.net
+127.0.0.1 www.twitch.tv video.ttvnw.net irc-ws.chat.twitch.tv
 ```
 
 Run `SAFARI=safaridriver node --test test/browser.test.mjs`, then remove the line, because Twitch doesn't open while it's there.
