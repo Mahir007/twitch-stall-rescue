@@ -82,6 +82,12 @@ Open the browser's developer tools (F12, or Cmd+Option+I on a Mac; in Safari, fi
 - If it's there, the extension or userscript got the video over a new connection, but maybe too late for the player. Turn off Low Latency in the player's settings to give it more time.
 - If it isn't there, check that the extension or userscript is turned on and reload the tab. If it was already on, the new connections failed too, or the cause is something else, such as a slow connection. Lowering the video quality helps with a slow connection.
 
+The userscript can also start too late. If Twitch's player loads first, the script does nothing for the video until you reload the tab. If this keeps happening, it depends on your userscript manager:
+
+- Tampermonkey: in its settings, set Config mode to Advanced. Then, under Security, set Content Script API to UserScripts API Dynamic and press Save.
+- Violentmonkey: in its settings, under Advanced, turn on `Alternative <page> mode`. In Chrome and Edge, the script can still be late the first time you open a channel, so reload the tab.
+- Userscripts: it has no setting for this, because it's [waiting for Safari to add the API it needs](https://github.com/quoid/userscripts/issues/756). Until then, you can only reload the tab.
+
 ### Twitch doesn't load or play
 
 Turn Twitch Stall Rescue off and reload the page. If Twitch then works, another extension that changes the player, such as an ad blocker made for Twitch, may be clashing with it. Turn off the other extension, turn Twitch Stall Rescue back on and reload.
