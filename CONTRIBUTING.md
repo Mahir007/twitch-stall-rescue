@@ -91,7 +91,7 @@ The workflow has Mozilla sign final releases, without listing them on its add-on
 | Userscript in the Userscripts app | The user presses Check Updates |
 | `.zip` or the app for Safari | The user downloads and installs it again |
 
-Each installed copy that can update has a fixed address, `https://github.com/<owner>/<repository>/releases/latest/download/<file>`. GitHub redirects it to the file in the newest final release, and a version there that's higher than the installed one is an update.
+Each installed copy that can update has a fixed address, and a version there that's higher than the installed one is an update. For the `.xpi` and the `.crx`, the address is `https://github.com/<owner>/<repository>/releases/latest/download/<file>`, which GitHub redirects to the file in the newest final release.
 
 | Installed as | File at the address | Where the copy has the address |
 | --- | --- | --- |
@@ -99,9 +99,11 @@ Each installed copy that can update has a fixed address, `https://github.com/<ow
 | `.crx` | `updates.xml`, with the version and where the `.crx` is | The `update_url` that the build adds to the manifest in the `.crx` |
 | Userscript | `twitch-stall-rescue.user.js`, with its version in `@version` | `@updateURL` and `@downloadURL` in its metadata |
 
+The userscript's address is `https://raw.githubusercontent.com/<owner>/<repository>/userscript/twitch-stall-rescue.user.js`. The release workflow pushes the script of each final release to that `userscript` branch. GitHub serves release files as downloads, and in Safari a userscript manager can only offer to install a script that the browser shows.
+
 The release workflow writes `updates.json` and `updates.xml` for final releases. An update of the `.crx` has to be signed with the same key as the installed copy, the [`CRX_KEY` secret](#build-and-release).
 
-GitHub skips pre-releases at this address, so nobody is updated to one. Until the repository has a final release, the address gives a 404 error, and the README's links to the userscript don't work.
+Pre-releases aren't at these addresses, so nobody is updated to one. Until the repository has a final release, the addresses give a 404 error, and the README's links to the userscript don't work.
 
 These copies of a pre-release aren't updated to its final release, only to a later final release, so their users have to install the final release themselves:
 

@@ -130,6 +130,15 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file notes.md --prerelease="$PRERELEASE" --verify-tag
           fi
+      # Safari downloads release files, and userscript managers can only install a script that it shows.
+      - name: Push the userscript to its branch
+        if: ${{ !contains(needs.version.outputs.version, '-') }}
+        run: |
+          file=twitch-stall-rescue.user.js
+          blob=$(git hash-object -w "dist/$file")
+          tree=$(printf '100644 blob %s\t%s\n' "$blob" "$file" | git mktree)
+          commit=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -m "$GITHUB_REF_NAME")
+          git push --force origin "$commit:refs/heads/userscript"
       - name: Delete the run's artifact
         run: |
           id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "release") | .id')
