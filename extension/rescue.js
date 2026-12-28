@@ -7,25 +7,16 @@
     console.info(`%cTwitch Stall Rescue%c ${part}%c ${message}`, ...styles);
   };
 
-  // Runs in the page and in the player's web worker, so it can't use anything outside itself.
-  function install(scope, log) {
-    const SILENCE_MS = 1000; // healthy downloads never paused for more than about 520 ms
+  // The player downloads video in a web worker, where content scripts can't run. This function is
+  // copied into the worker as text, so it can't use anything outside itself.
+  function rescueVideo(log) {
+    const VIDEO = /^https:\/\/[\w.-]+\.(ttvnw|live-video)\.net(:\d+)?\/(\w+\/)?v1\/(segment|playlist)\//;
+    const SILENCE_MS = 1000; // healthy downloads never paused for more than about 900 ms
+    const PLAYLIST_SILENCE_MS = 3000; // on a slow connection, playlists often wait over 1 s behind video
     const MAX_RETRIES = 3;
     const MAX_PER_MINUTE = 12; // so a bad network can't cause a flood of requests
-    const nativeFetch = scope.fetch;
+    const nativeFetch = self.fetch;
     const recentRetries = [];
-
-    const isVideo = (input, init) => {
-      try {
-        const url = String(input.url ?? input);
-        if (!url.includes("/v1/segment/")) return false;
-        const { hostname, pathname } = new URL(url, scope.location.href);
-        const method = init?.method ?? input.method ?? "GET";
-        return method === "GET" && /\.(ttvnw|live-video)\.net$/.test(hostname) && pathname.startsWith("/v1/segment/");
-      } catch {
-        return false;
-      }
-    };
 
     const mayRetry = () => {
       const now = performance.now();
@@ -36,6 +27,7 @@
     };
 
     const fetchVideo = (input, init, signal) => new Promise((resolve, reject) => {
+      const isPlaylist = String(input.url ?? input).includes("/v1/playlist/");
       const attempts = new Set();
       let output;
       let delivered = 0;
@@ -60,9 +52,9 @@
 
       // Checks the time of the last bytes when it fires, so chunks don't have to reset the timer.
       const watch = () => {
-        if (retries >= MAX_RETRIES) return;
-        const limit = SILENCE_MS * 2 ** retries;
-        const left = limit - (performance.now() - lastActivity);
+        // The next copy of a playlist can be a newer one, which doesn't continue the first.
+        if (retries >= MAX_RETRIES || (isPlaylist && delivered)) return;
+        const left = (isPlaylist ? PLAYLIST_SILENCE_MS : SILENCE_MS) - (performance.now() - lastActivity);
         if (left > 0) {
           timer = setTimeout(watch, left);
         } else if (mayRetry()) {
@@ -71,7 +63,7 @@
           run(true);
           watch();
         } else {
-          timer = setTimeout(watch, limit);
+          timer = setTimeout(watch, SILENCE_MS);
         }
       };
 
@@ -79,11 +71,12 @@
       const run = async (isRetry) => {
         const attempt = new AbortController();
         attempts.add(attempt);
+        let isNew = isRetry;
         let position = 0;
         try {
           const options = { ...init, signal: attempt.signal };
           if (isRetry) options.cache = "no-store"; // otherwise it waits for the silent request
-          const response = await nativeFetch.call(scope, input, options);
+          const response = await nativeFetch(input, options);
           if (finished) return;
           if (!response.ok || !response.body) {
             if (isRetry || output) throw new Error(`HTTP ${response.status}`);
@@ -94,8 +87,7 @@
           }
           if (!output) {
             const body = new ReadableStream({ start: (c) => { output = c; }, cancel: finish });
-            const { status, statusText, headers, url } = response;
-            resolve(Object.defineProperty(new Response(body, { status, statusText, headers }), "url", { value: url }));
+            resolve(Object.defineProperty(new Response(body, response), "url", { value: response.url }));
           }
           const reader = response.body.getReader();
           for (;;) {
@@ -112,16 +104,15 @@
             if (position <= delivered) continue;
             const newBytes = position - delivered;
             delivered = position;
-            if (attempts.size > 1) {
-              if (isRetry) {
-                const seconds = ((lastActivity - lastData) / 1000).toFixed(1);
-                log("video", `Switched to a new connection after ${seconds} s without data`);
-              }
-              for (const other of attempts) {
-                if (other === attempt) continue;
-                attempts.delete(other);
-                other.abort();
-              }
+            if (isNew) {
+              isNew = false;
+              const seconds = ((lastActivity - lastData) / 1000).toFixed(1);
+              log("video", `Continued with a new request after ${seconds} s without data`);
+            }
+            for (const other of attempts) {
+              if (other === attempt) continue;
+              attempts.delete(other);
+              other.abort();
             }
             lastData = lastActivity;
             output.enqueue(newBytes === value.length ? value : value.slice(-newBytes));
@@ -137,24 +128,21 @@
       watch();
     });
 
-    scope.fetch = function fetch(input, init) {
-      if (!isVideo(input, init)) return nativeFetch.call(scope, input, init);
-      const signal = init?.signal ?? input.signal;
-      if (signal?.aborted) return nativeFetch.call(scope, input, init);
+    self.fetch = function fetch(input, init) {
+      const method = init?.method ?? input?.method ?? "GET";
+      const signal = init?.signal ?? input?.signal;
+      if (method !== "GET" || !VIDEO.test(input?.url ?? input) || signal?.aborted) return nativeFetch(input, init);
       return fetchVideo(input, init, signal);
     };
   }
 
-  install(window, log);
-
-  // The player downloads video in a worker made from a blob, where content scripts can't run.
   const withFix = (url, options) => {
     if (!String(url).startsWith("blob:") || options?.type === "module") return url;
     try {
       const request = new XMLHttpRequest();
       request.open("GET", url, false); // the page may revoke the blob straight after this
       request.send();
-      return URL.createObjectURL(new Blob([`(${install})(self, ${log});\n`, request.responseText], { type: "text/javascript" }));
+      return URL.createObjectURL(new Blob([`(${rescueVideo})(${log});\n`, request.responseText], { type: "text/javascript" }));
     } catch {
       return url;
     }
