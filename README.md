@@ -71,13 +71,13 @@ The script hasn't been tested on an iPhone or iPad.
 
 It only runs on twitch.tv, and only changes how live video is downloaded and how chat stays connected, not past broadcasts or clips. When Twitch has to reconnect to chat, messages sent in the meantime are lost. It doesn't collect any data. There are no settings.
 
-Each time video carries on over a new connection, it writes a message such as `[Twitch Stall Rescue] No data for 1.0 s, carried on over a new connection.` to the browser console. It also writes one when Twitch has to reconnect to chat, but not when the messages come back by themselves.
+Each time video carries on over a new connection, it writes a message such as `Twitch Stall Rescue video Switched to a new connection after 1.0 s without data` to the browser console. It also writes one when Twitch has to reconnect to chat, but not when the messages come back by themselves.
 
 ## Troubleshooting
 
 ### The stream still freezes
 
-Open the browser's developer tools (F12, or Cmd+Option+I on a Mac; in Safari, first turn on Show features for web developers in the Advanced tab of its settings) and look for `[Twitch Stall Rescue]` in the Console tab around the time of a freeze.
+Open the browser's developer tools (F12, or Cmd+Option+I on a Mac; in Safari, first turn on Show features for web developers in the Advanced tab of its settings) and look for `Twitch Stall Rescue video` in the Console tab around the time of a freeze.
 
 - If it's there, the extension or userscript got the video over a new connection, but maybe too late for the player. Turn off Low Latency in the player's settings to give it more time.
 - If it isn't there, check that the extension or userscript is turned on and reload the tab. If it was already on, the new connections failed too, or the cause is something else, such as a slow connection. Lowering the video quality helps with a slow connection.

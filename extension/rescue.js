@@ -1,8 +1,14 @@
 // Some networks silently drop open connections. The player gets no error, so it waits for the rest of
 // the video and freezes. New connections still work, so this downloads the same piece again.
 (() => {
+  const log = (part, message) => {
+    // These colours are readable in both light and dark consoles.
+    const styles = ["color: #9c5cff; font-weight: bold", "color: #808080", ""];
+    console.info(`%cTwitch Stall Rescue%c ${part}%c ${message}`, ...styles);
+  };
+
   // Runs in the page and in the player's web worker, so it can't use anything outside itself.
-  function install(scope) {
+  function install(scope, log) {
     const SILENCE_MS = 1000; // healthy downloads never paused for more than about 520 ms
     const MAX_RETRIES = 3;
     const MAX_PER_MINUTE = 12; // so a bad network can't cause a flood of requests
@@ -109,7 +115,7 @@
             if (attempts.size > 1) {
               if (isRetry) {
                 const seconds = ((lastActivity - lastData) / 1000).toFixed(1);
-                console.info(`[Twitch Stall Rescue] No data for ${seconds} s, carried on over a new connection.`);
+                log("video", `Switched to a new connection after ${seconds} s without data`);
               }
               for (const other of attempts) {
                 if (other === attempt) continue;
@@ -139,7 +145,7 @@
     };
   }
 
-  install(window);
+  install(window, log);
 
   // The player downloads video in a worker made from a blob, where content scripts can't run.
   const withFix = (url, options) => {
@@ -148,7 +154,7 @@
       const request = new XMLHttpRequest();
       request.open("GET", url, false); // the page may revoke the blob straight after this
       request.send();
-      return URL.createObjectURL(new Blob([`(${install})(self);\n`, request.responseText], { type: "text/javascript" }));
+      return URL.createObjectURL(new Blob([`(${install})(self, ${log});\n`, request.responseText], { type: "text/javascript" }));
     } catch {
       return url;
     }
@@ -177,7 +183,7 @@
     };
     const reconnect = () => {
       if (socket.readyState !== WebSocket.OPEN) return;
-      console.info("[Twitch Stall Rescue] Chat stopped answering, so Twitch has to reconnect it.");
+      log("chat", "Reconnecting because the server stopped answering");
       // On a dead connection the browser's own close event comes up to a minute later, and Twitch would reconnect again.
       socket.dispatchEvent(new CloseEvent("close", { code: 1006 }));
       socket.onclose = null;
