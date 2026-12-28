@@ -24,7 +24,7 @@ So `rescue.js` replaces `WebSocket.prototype.send`, watches the chat connection 
 
 Twitch's other WebSocket, `hermes.twitch.tv`, carries things such as polls and channel points. Its server sends something at least every 15 seconds, and Twitch reconnects by itself when that stops.
 
-Besides the extension, there's a userscript, for people who use Tampermonkey, Violentmonkey or the Userscripts app for Safari. It's `rescue.js` with a metadata block on top. `scripts/userscript.mjs` makes that block from the extension's manifest. The script has to start before Twitch makes the player's worker, or it does nothing for that player's video. Userscript managers can start a script late, after the page's own scripts, and then reloading the page gives it another chance. The Userscripts app has the least time to spare. In tests on live streams it always started the script in time, but often by only about 0.03 seconds.
+Besides the extension, there's a userscript, for people who use Tampermonkey, Violentmonkey or Userscripts, an app for Safari. It's `rescue.js` with a metadata block on top. `scripts/userscript.mjs` makes that block from the extension's manifest. The script has to start before Twitch makes the player's worker, or it does nothing for that player's video. Userscript managers can start a script late, after the page's own scripts, and then reloading the page gives it another chance. In Safari, there's little time to spare. In tests on live streams, Tampermonkey and Userscripts never started the script too late. Usually it was 0.2 to 0.9 seconds early, but sometimes only 0.03 to 0.05 seconds.
 
 ## Tests
 
