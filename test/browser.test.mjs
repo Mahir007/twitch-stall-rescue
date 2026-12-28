@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import https from "node:https";
 import { tmpdir } from "node:os";
@@ -26,6 +27,15 @@ const PAGE = `<!doctype html><script>
   window.download = (piece) => new Promise((resolve) => {
     worker.onmessage = ({ data }) => resolve(data);
     worker.postMessage("https://video.ttvnw.net:" + location.port + "/v1/segment/" + piece);
+  });
+  window.chat = (behaviour) => new Promise((resolve) => {
+    const socket = new WebSocket("wss://irc-ws.chat.twitch.tv:" + location.port + "/" + behaviour);
+    const events = [];
+    socket.onopen = () => socket.send("JOIN");
+    socket.onmessage = ({ data }) => resolve(data);
+    socket.onclose = ({ code }) => {
+      if (events.push(code) === 1) setTimeout(resolve, 1000, events);
+    };
   });
 </script>`;
 
@@ -54,6 +64,17 @@ before(async () => {
     response.writeHead(200, { "access-control-allow-origin": "*" });
     if (piece.startsWith("silent") && requests[piece] === 1) response.write(data.subarray(0, SIZE / 2));
     else response.end(data);
+  });
+  server.on("upgrade", ({ headers, url }, socket) => {
+    const accept = createHash("sha1").update(`${headers["sec-websocket-key"]}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest("base64");
+    socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
+    socket.on("error", () => {});
+    let received = 0;
+    socket.on("data", () => {
+      received++; // the join, the ping, and what the browser sends to close the connection
+      if (url === "/silent" && received === 2) socket.write("\x81\x05hello", "latin1");
+      if (url === "/dead" && received === 3) socket.destroy();
+    });
   });
   await new Promise((done) => server.listen(0, "127.0.0.1", done));
   port = server.address().port;
@@ -92,6 +113,7 @@ describe("in a browser", { concurrency: true }, () => {
         assert.equal(requests[`healthy-${name}`], 1);
         assert.deepEqual(await browser.evaluate(`download("silent-${name}")`), [SIZE, true]);
         assert.equal(requests[`silent-${name}`], 2);
+        assert.deepEqual(await browser.evaluate(`Promise.all([chat("silent"), chat("dead")])`), ["hello", [1006]]);
       } finally {
         await browser.close();
       }

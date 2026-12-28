@@ -36,9 +36,25 @@ function player({ fetch: pageFetch } = {}) {
     location: { href: "https://www.twitch.tv/channel" },
     fetch: pageFetch ?? native,
     Worker: class { constructor(url) { this.url = url; } },
+    WebSocket: class extends EventTarget {
+      static OPEN = 1;
+      readyState = 1;
+      sent = [];
+      constructor(url) {
+        super();
+        this.url = url;
+      }
+      send(data) { this.sent.push(data); }
+      close() { this.readyState = 2; }
+      receive(data) { this.dispatchEvent(new MessageEvent("message", { data })); }
+      set onclose(listener) {
+        this.removeEventListener("close", this.closeListener);
+        this.addEventListener("close", this.closeListener = listener);
+      }
+    },
   };
   vm.runInNewContext(SCRIPT, {
-    window, URL, Response, ReadableStream, AbortController, Blob, setTimeout, clearTimeout, performance,
+    window, URL, Response, ReadableStream, AbortController, Blob, setTimeout, clearTimeout, performance, CloseEvent,
     console: { info: (text) => logs.push(text) },
   });
   const get = async (piece, behaviour, init) => {
@@ -219,5 +235,77 @@ describe("rescue.js", { concurrency: true }, () => {
     for (const args of others) assert.equal(window.fetch(...args), "untouched");
     assert.equal(calls.length, others.length);
     assert.equal(new window.Worker("https://www.twitch.tv/worker.js").url, "https://www.twitch.tv/worker.js");
+  });
+});
+
+describe("chat in rescue.js", () => {
+  const connect = (context, url = "wss://irc-ws.chat.twitch.tv/") => {
+    context.mock.timers.enable({ apis: ["setTimeout"] });
+    const { window, logs } = player();
+    const socket = new window.WebSocket(url);
+    const events = [];
+    socket.addEventListener("message", ({ data }) => events.push(data));
+    socket.onclose = ({ code }) => events.push(code);
+    socket.send("JOIN");
+    return { socket, events, logs, wait: (ms) => context.mock.timers.tick(ms) };
+  };
+
+  it("sends a ping after 5 seconds without data", (context) => {
+    const { socket, events, logs, wait } = connect(context);
+    wait(4999);
+    assert.deepEqual(socket.sent, ["JOIN"]);
+    wait(1);
+    assert.deepEqual(socket.sent, ["JOIN", "PING"]);
+    wait(9999);
+    socket.receive("PONG");
+    wait(4999);
+    assert.deepEqual(socket.sent, ["JOIN", "PING"]);
+    wait(1);
+    assert.deepEqual(socket.sent, ["JOIN", "PING", "PING"]);
+    assert.deepEqual([events, logs], [["PONG"], []]);
+  });
+
+  it("doesn't ping while messages arrive", (context) => {
+    const { socket, wait } = connect(context);
+    for (let i = 0; i < 20; i++) {
+      wait(4900);
+      socket.receive("message");
+    }
+    assert.deepEqual(socket.sent, ["JOIN"]);
+  });
+
+  it("makes Twitch reconnect once when no answer comes", (context) => {
+    const { socket, events, logs, wait } = connect(context);
+    wait(5000);
+    wait(9999);
+    assert.deepEqual(events, []);
+    wait(1);
+    assert.deepEqual(events, [1006]);
+    assert.equal(socket.readyState, 2);
+    assert.equal(logs.length, 1);
+    socket.dispatchEvent(new CloseEvent("close", { code: 1006 })); // the browser's own
+    wait(60_000);
+    assert.deepEqual([socket.sent, events], [["JOIN", "PING"], [1006]]);
+  });
+
+  it("stops when Twitch closes the connection", (context) => {
+    for (const before of [1000, 5000]) {
+      const { socket, events, wait } = connect(context);
+      wait(before);
+      socket.close();
+      const sent = socket.sent.length;
+      wait(60_000);
+      assert.deepEqual([socket.sent.length, events], [sent, []]);
+      context.mock.timers.reset();
+    }
+  });
+
+  it("leaves other connections alone", (context) => {
+    for (const url of ["wss://hermes.twitch.tv/v1", "wss://irc-ws.chat.twitch.tv.example.com/", "wss://example.com/?wss://irc-ws.chat.twitch.tv/"]) {
+      const { socket, wait } = connect(context, url);
+      wait(60_000);
+      assert.deepEqual([socket.sent, socket.readyState], [["JOIN"], 1]);
+      context.mock.timers.reset();
+    }
   });
 });
