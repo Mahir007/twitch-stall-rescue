@@ -84,9 +84,9 @@ Open the browser's developer tools (F12, or Cmd+Option+I on a Mac; in Safari, fi
 
 The userscript can also start too late. If Twitch's player loads first, the script does nothing for the video until you reload the tab. If this keeps happening, it depends on your userscript manager:
 
-- Tampermonkey in Chrome or Edge: in its settings, set Config mode to Advanced. Then, under Security, set Content Script API to UserScripts API Dynamic and press Save.
-- Violentmonkey in Chrome or Edge: in its settings, under Advanced, turn on `Alternative <page> mode`. The script can still be late the first time you open a channel, so reload the tab.
-- Userscripts in Safari: it has no setting for this, so you can only reload the tab.
+- Tampermonkey: in its settings, set Config mode to Advanced. Then, under Security, set Content Script API to UserScripts API Dynamic and press Save.
+- Violentmonkey: in its settings, under Advanced, turn on `Alternative <page> mode`. In Chrome and Edge, the script can still be late the first time you open a channel, so reload the tab.
+- Userscripts: it has no setting for this, because it's [waiting for Safari to add the API it needs](https://github.com/quoid/userscripts/issues/756). Until then, you can only reload the tab.
 
 ### Twitch doesn't load or play
 
