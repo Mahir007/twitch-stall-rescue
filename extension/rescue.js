@@ -12,7 +12,7 @@
   function rescueVideo(log) {
     const VIDEO = /^https:\/\/[\w.-]+\.(ttvnw|live-video)\.net(:\d+)?\/(\w+\/)?v1\/(segment|playlist)\//;
     const SILENCE_MS = 1000; // healthy downloads never paused for more than about 900 ms
-    const PLAYLIST_SILENCE_MS = 3000; // on a slow connection, playlists waited up to 2.4 s behind video
+    const PLAYLIST_SILENCE_MS = 3000; // on a slow connection, playlists often wait over 1 s behind video
     const MAX_RETRIES = 3;
     const MAX_PER_MINUTE = 12; // so a bad network can't cause a flood of requests
     const nativeFetch = self.fetch;
