@@ -91,7 +91,7 @@ The workflow has Mozilla sign final releases, without listing them on its add-on
 | Userscript in the Userscripts app | The user presses Check Updates |
 | `.zip` or the app for Safari | The user downloads and installs it again |
 
-Each installed copy that can update has a fixed address, and a version there that's higher than the installed one is an update. For the `.xpi` and the `.crx`, the address is `https://github.com/<owner>/<repository>/releases/latest/download/<file>`, which GitHub redirects to the file in the newest final release.
+Each installed copy that can update has an address built in. The browser or userscript manager checks the file there, and a higher version in it than the installed one is an update. The files are in the `updates` branch, at `https://raw.githubusercontent.com/<owner>/<repository>/updates/<file>`. Don't rename or delete the branch or its files, because installed copies keep using these addresses.
 
 | Installed as | File at the address | Where the copy has the address |
 | --- | --- | --- |
@@ -99,11 +99,11 @@ Each installed copy that can update has a fixed address, and a version there tha
 | `.crx` | `updates.xml`, with the version and where the `.crx` is | The `update_url` that the build adds to the manifest in the `.crx` |
 | Userscript | `twitch-stall-rescue.user.js`, with its version in `@version` | `@updateURL` and `@downloadURL` in its metadata |
 
-The userscript's address is `https://raw.githubusercontent.com/<owner>/<repository>/userscript/twitch-stall-rescue.user.js`. The release workflow pushes the script of each final release to that `userscript` branch. GitHub serves release files as downloads, and in Safari a userscript manager can only offer to install a script that the browser shows.
+After publishing a final release, the release workflow replaces the files in the branch. `updates.json` and `updates.xml` link to the `.xpi` and the `.crx` in the release. The userscript itself is in the branch because GitHub serves release files as downloads, and in Safari a userscript manager can only offer to install a script that the browser shows.
 
-The release workflow writes `updates.json` and `updates.xml` for final releases. An update of the `.crx` has to be signed with the same key as the installed copy, the [`CRX_KEY` secret](#build-and-release).
+An update of the `.crx` has to be signed with the same key as the installed copy, the [`CRX_KEY` secret](#build-and-release).
 
-Pre-releases aren't at these addresses, so nobody is updated to one. Until the repository has a final release, the addresses give a 404 error, and the README's links to the userscript don't work.
+Pre-releases aren't in the branch, so nobody is updated to one. Until the repository has a final release, the branch doesn't exist, and the README's links to the userscript don't work.
 
 These copies of a pre-release aren't updated to its final release, only to a later final release, so their users have to install the final release themselves:
 
@@ -118,7 +118,7 @@ To release from a fork, change these to your own:
 
 - The [secrets](#build-and-release). Make a `CRX_KEY` with `openssl genrsa 2048`.
 - The extension ID in the README and in `macos/allow-crx.mobileconfig`, the profile that lets Chrome and Edge on macOS run the `.crx`. `node scripts/crx.mjs <file>` prints the ID of a `.crx`, so make the key and build with it first.
-- `homepage_url` and the Firefox `update_url` and `id` in `extension/manifest.json`. The [addresses the userscript and the `.crx` update from](#updates) are made from `homepage_url`. Mozilla ties each `id` to one account.
+- `homepage_url` and the Firefox `update_url` and `id` in `extension/manifest.json`. The [addresses the userscript and the `.crx` update from](#updates) are made from `update_url`. Mozilla ties each `id` to one account.
 - The identifier of the profile and the app for Safari, `io.github.mahir007.twitch-stall-rescue` in the README, `macos/allow-crx.mobileconfig` and `scripts/safari.mjs`.
 - The links to this repository in the README.
 
