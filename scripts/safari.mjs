@@ -11,13 +11,12 @@ const MACOS = "13.0";
 const SAFARI = "18.0";
 const CPUS = { arm64: "apple-m1", x86_64: "haswell" }; // haswell is x86-64-v3, a name Swift doesn't know
 
-export async function buildApp({ version, extensionZip, sources, zipPath, time }) {
+export async function buildApp({ version, isFast, extensionZip, sources, archive, time }) {
   const run = (command, args, options) => promisify(execFile)(command, args, options);
   const temp = realpathSync(mkdtempSync(join(tmpdir(), "stall-rescue-app-")));
   try {
     const app = join(temp, `${NAME}.app`);
     const appex = join(app, "Contents/PlugIns", `${NAME} Extension.appex`);
-    const isFast = /-(dev|alpha|beta)/.test(version);
     const number = version.split(/[-+]/)[0];
 
     const writeInfo = async (bundle, info) => {
@@ -72,13 +71,15 @@ export async function buildApp({ version, extensionZip, sources, zipPath, time }
     await run("codesign", ["--force", "--sign", "-", "--entitlements", join(sources, "Extension.entitlements"), appex]);
     await run("codesign", ["--force", "--sign", "-", app]);
 
-    // The same files, order and times give the same zip.
+    // The same files, order, owners and times give the same archive.
     const env = { ...process.env, TZ: "UTC", LC_ALL: "C" };
     const stamp = new Date(time).toISOString().replace(/^(\d+)-(\d+)-(\d+)T(\d+):(\d+):(\d+).*/, "$1$2$3$4$5.$6");
     await run("find", [app, "-exec", "touch", "-h", "-t", stamp, "{}", "+"], { env });
     const { stdout } = await run("find", [`${NAME}.app`], { cwd: temp, env });
-    rmSync(zipPath, { force: true });
-    await run("zip", ["-q", "-9", "-X", zipPath, ...stdout.trim().split("\n").sort()], { cwd: temp, env });
+    rmSync(archive, { force: true });
+    await run("bsdtar", ["-cJf", archive, "--options", `xz:compression-level=${isFast ? 0 : 9},xz:threads=0`,
+      "--format", "ustar", "--uid", "0", "--gid", "0", "--uname", "", "--gname", "", "--no-mac-metadata", "--no-recursion",
+      ...stdout.trim().split("\n").sort()], { cwd: temp, env });
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }

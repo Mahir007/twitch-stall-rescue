@@ -53,7 +53,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - run: node --test test/rescue.test.mjs test/crx.test.mjs test/release-notes.test.mjs test/updates.test.mjs test/userscript.test.mjs
+      - run: node --test test/rescue.test.mjs test/crx.test.mjs test/release-notes.test.mjs test/updates.test.mjs test/userscript.test.mjs test/zip.test.mjs
 
   build:
     runs-on: macos-latest # the app for Safari needs macOS
@@ -87,7 +87,7 @@ jobs:
             echo
             echo '| Archive | Size | SHA-256 |'
             echo '| --- | --- | --- |'
-            for file in *.zip *.crx *.xpi *.user.js; do
+            for file in *.zip *.tar.xz *.crx *.xpi *.user.js; do
               echo "| $file | $(($(wc -c < "$file"))) B | \`$(cut -d ' ' -f 1 "$file.sha256")\` |"
             done
           } >> "$GITHUB_STEP_SUMMARY"
@@ -101,7 +101,7 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          ditto -xk dist/twitch-stall-rescue-safari.zip /Applications
+          tar -xf dist/twitch-stall-rescue-safari.tar.xz -C /Applications
           app='/Applications/Twitch Stall Rescue.app'
           codesign --verify --deep --strict "$app"
           for arch in arm64 x86_64; do
