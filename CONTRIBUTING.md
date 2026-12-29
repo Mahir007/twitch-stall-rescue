@@ -10,7 +10,7 @@ from them.
 | --- | --- |
 | `extension` | The extension. It has no dependencies and no compile step, and every browser uses the same files. `rescue.js` does all the work. |
 | `safari` | The app that carries the extension for Safari, and its icons. |
-| `scripts` | `build.mjs` packs everything, with `crx.mjs`, `safari.mjs` and `userscript.mjs`. `updates.mjs` and `release-notes.mjs` are for releases. |
+| `scripts` | `build.mjs` packs everything, with `crx.mjs`, `safari.mjs`, `userscript.mjs` and `zip.mjs`. `updates.mjs` and `release-notes.mjs` are for releases. |
 | `test` | Unit tests, and `browser.test.mjs`, which runs the extension in real browsers. |
 | `macos` | The configuration profile that lets Chrome and Edge on macOS run the `.crx`. |
 | `docs` | How to install the `.crx`, and the README's download buttons and screenshots. |
@@ -109,7 +109,7 @@ extensions.
 ## Tests
 
 ```sh
-node --test test/rescue.test.mjs test/crx.test.mjs test/release-notes.test.mjs test/updates.test.mjs test/userscript.test.mjs
+node --test test/rescue.test.mjs test/crx.test.mjs test/release-notes.test.mjs test/updates.test.mjs test/userscript.test.mjs test/zip.test.mjs
 npx web-ext lint --source-dir extension --self-hosted --warnings-as-errors
 ```
 
@@ -164,7 +164,8 @@ node scripts/build.mjs
 ```
 
 This packs the last commit, without uncommitted changes, into `dist`. The version is
-`0.0.0-dev+<commit>`, or the one you add to the command, such as `1.2.0`.
+`0.0.0-dev+<commit>`, or the one you add to the command, such as `1.2.0`. Dev, alpha and beta builds
+use the fastest compression.
 
 | File | |
 | --- | --- |
@@ -172,7 +173,7 @@ This packs the last commit, without uncommitted changes, into `dist`. The versio
 | `twitch-stall-rescue.crx` | Signed with the private key in `CRX_KEY`, as PEM. Without it, the key is a throwaway one, and the extension ID is different every time. |
 | `twitch-stall-rescue.xpi` | Unsigned. Firefox only takes it through Load Temporary Add-on, until it restarts. |
 | `twitch-stall-rescue.user.js` | The userscript. |
-| `twitch-stall-rescue-safari.zip` | The app for Safari, only on macOS. It runs on Apple silicon and on Intel CPUs with AVX2. Dev, alpha and beta versions aren't optimised and have debug info. |
+| `twitch-stall-rescue-safari.tar.xz` | The app for Safari, only on macOS. It runs on Apple silicon and on Intel CPUs with AVX2. Dev, alpha and beta versions aren't optimised and have debug info. |
 
 Browsers only allow numbers in the manifest's `version`, so the full version, such as
 `1.2.0-beta.1+abc1234`, is in `version_name`. A pre-release's `version` is the same as the final

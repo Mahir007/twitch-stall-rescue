@@ -115,6 +115,7 @@ jobs:
         with:
           subject-path: |
             dist/*.zip
+            dist/*.tar.xz
             dist/*.crx
             dist/*.xpi
             dist/*.user.js

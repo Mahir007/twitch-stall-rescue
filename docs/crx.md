@@ -18,16 +18,16 @@ Open a terminal as administrator and run the command for your browser.
 Chrome:
 
 ```powershell
-reg add "HKLM\Software\Policies\Google\Chrome\ExtensionInstallAllowlist" /v 1000 /d ecapahjpjpecjhlfddgkbabfpinenppe
+reg add "HKLM\Software\Policies\Google\Chrome\ExtensionInstallAllowlist" /v 1001 /d ecapahjpjpecjhlfddgkbabfpinenppe
 ```
 
 Edge:
 
 ```powershell
-reg add "HKLM\Software\Policies\Microsoft\Edge\ExtensionInstallAllowlist" /v 1000 /d ecapahjpjpecjhlfddgkbabfpinenppe
+reg add "HKLM\Software\Policies\Microsoft\Edge\ExtensionInstallAllowlist" /v 1001 /d ecapahjpjpecjhlfddgkbabfpinenppe
 ```
 
-The entries are numbered. If it asks to overwrite the value, 1000 is taken: answer no, and use
+The entries are numbered. If it asks to overwrite the value, 1001 is taken: answer no, and use
 another number here and when you remove the policy.
 
 Then restart the browser.
@@ -66,18 +66,18 @@ If you stop using the `.crx`, remove the extension on the extensions page, then 
 browser is no longer managed. Restart the browser afterwards.
 
 On Windows, open a terminal as administrator and run the command for your browser, with your own
-number if you didn't use 1000.
+number if you didn't use 1001.
 
 Chrome:
 
 ```powershell
-reg delete "HKLM\Software\Policies\Google\Chrome\ExtensionInstallAllowlist" /v 1000 /f
+reg delete "HKLM\Software\Policies\Google\Chrome\ExtensionInstallAllowlist" /v 1001 /f
 ```
 
 Edge:
 
 ```powershell
-reg delete "HKLM\Software\Policies\Microsoft\Edge\ExtensionInstallAllowlist" /v 1000 /f
+reg delete "HKLM\Software\Policies\Microsoft\Edge\ExtensionInstallAllowlist" /v 1001 /f
 ```
 
 On macOS:

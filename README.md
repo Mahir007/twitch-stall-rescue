@@ -12,7 +12,7 @@ Gets Twitch streams and chat going again when a connection stalls.
 
 <a href="https://github.com/Mahir007/twitch-stall-rescue/releases/latest/download/twitch-stall-rescue.crx"><img src="docs/assets/chrome-badge.svg" height="48" alt="Get it for Chrome"></a>
 <a href="https://github.com/Mahir007/twitch-stall-rescue/releases/latest/download/twitch-stall-rescue.xpi"><img src="docs/assets/firefox-badge.svg" height="48" alt="Get it for Firefox"></a>
-<a href="https://github.com/Mahir007/twitch-stall-rescue/releases/latest/download/twitch-stall-rescue-safari.zip"><img src="docs/assets/safari-badge.svg" height="48" alt="Get it for Safari"></a>
+<a href="https://github.com/Mahir007/twitch-stall-rescue/releases/latest/download/twitch-stall-rescue-safari.tar.xz"><img src="docs/assets/safari-badge.svg" height="48" alt="Get it for Safari"></a>
 <a href="https://raw.githubusercontent.com/Mahir007/twitch-stall-rescue/updates/twitch-stall-rescue.user.js"><img src="docs/assets/userscript-badge.svg" height="48" alt="Get it as a userscript"></a>
 
 <img src="docs/screenshots/toolbar.png" width="620" alt="Chrome's toolbar on twitch.tv, with the icon of Twitch Stall Rescue pinned to it">
@@ -34,7 +34,7 @@ does the same as the extension. Don't use both, because together they can send t
 | `twitch-stall-rescue.xpi` | [Firefox](#firefox) 142 or later | By itself |
 | `twitch-stall-rescue.zip` | [Chrome and Edge](#chrome-and-edge) 111 or later | By hand |
 | `twitch-stall-rescue.crx` | [Chrome and Edge](#chrome-and-edge) 111 or later | By itself |
-| `twitch-stall-rescue-safari.zip` | [Safari](#safari) 18 or later on macOS 13 or later | By hand |
+| `twitch-stall-rescue-safari.tar.xz` | [Safari](#safari) 18 or later on macOS 13 or later | By hand |
 | `twitch-stall-rescue.user.js` | [Tampermonkey, Violentmonkey and Userscripts](#userscript) | By itself, except in Userscripts |
 
 After installing or updating, reload any open Twitch tabs.
@@ -64,7 +64,7 @@ extensions page.
 The extension comes in an app that isn't signed with a paid Apple developer account, so macOS and
 Safari ask you to allow it.
 
-1. Extract the zip, move Twitch Stall Rescue to the Applications folder and open it.
+1. Extract the `.tar.xz`, move Twitch Stall Rescue to the Applications folder and open it.
 2. macOS says it couldn't verify the app. Choose Done, go to System Settings > Privacy & Security,
    scroll down and choose Open Anyway. The app only shows steps 3 to 6, so you can close it, but
    keep it in the Applications folder.
