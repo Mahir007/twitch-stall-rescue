@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Twitch Stall Rescue",
-  "short_name": "Stall Rescue",
+  "short_name": "TTV Rescue",
   "version": "0.0.0",
   "version_name": "0.0.0-dev",
-  "description": "Keeps Twitch streams and chat from freezing when a network connection goes silent.",
+  "description": "Gets Twitch streams and chat going again when a connection stalls.",
   "author": "Mahir007",
   "homepage_url": "https://github.com/Mahir007/twitch-stall-rescue",
   "icons": {
