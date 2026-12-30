@@ -225,6 +225,10 @@ everyone has to install the extension again.
 Mozilla signs final releases without listing them on its add-ons site. Pre-releases stay unsigned,
 because Mozilla accepts each `version` once and a pre-release has the same one as its final release.
 
+To try a pre-release in Firefox, right-click its `.xpi` and choose Save Link As, because Firefox tries
+to install it when you click it. Then load the file as in [Running a change](#running-a-change). To
+keep the pre-release after a restart, install its `.user.js` in a userscript manager instead.
+
 ## Updates
 
 Each installed copy that can update has an address built in, and checks the file there for a higher
