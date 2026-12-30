@@ -129,6 +129,34 @@ describe("rescue.js", { concurrency: true }, () => {
     assertWhole(body);
   });
 
+  it("ignores data that a closed request had already received", async () => {
+    const streams = [];
+    const fetch = async (input, { signal }) => {
+      const body = new ReadableStream({
+        start(controller) {
+          streams.push({ controller, signal });
+          signal.addEventListener("abort", () => controller.error(signal.reason));
+        },
+      });
+      return new Response(body);
+    };
+    const { worker, logs } = player({ fetch });
+    const response = await worker.fetch("https://a.hls.ttvnw.net/v1/segment/together");
+    const body = response.arrayBuffer();
+    body.catch(() => {});
+    streams[0].controller.enqueue(DATA.subarray(0, 1000));
+    while (streams.length < 2) await sleep(10);
+    await sleep(10);
+    streams[0].controller.enqueue(DATA.subarray(1000, 2000));
+    streams[1].controller.enqueue(DATA.subarray(0, 3000));
+    await sleep(10);
+    assert.deepEqual(streams.map(({ signal }) => signal.aborted), [false, true]);
+    streams[0].controller.enqueue(DATA.subarray(2000));
+    streams[0].controller.close();
+    assertWhole(Buffer.from(await body));
+    assert.deepEqual(logs, []);
+  });
+
   it("waits for the first request when the retry is refused or cut short", async () => {
     const { get } = player();
     const { body } = await get("refused", async (n, response, send) => {
