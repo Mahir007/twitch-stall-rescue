@@ -176,8 +176,9 @@ use the fastest compression.
 | `twitch-stall-rescue-safari.tar.xz` | The app for Safari, only on macOS. It runs on Apple silicon and on Intel CPUs with AVX2. Dev, alpha and beta versions aren't optimised and have debug info. |
 
 Browsers only allow numbers in the manifest's `version`, so the full version, such as
-`1.2.0-beta.1+abc1234`, is in `version_name`. A pre-release's `version` is the same as the final
-release's, `1.2.0` in this example.
+`1.2.0-beta.1+abc1234`, is in `version_name`. The `.xpi` leaves that out, because Firefox shows a
+warning about it. A pre-release's `version` is the same as the final release's, `1.2.0` in this
+example.
 
 ## CI
 
@@ -223,6 +224,10 @@ everyone has to install the extension again.
 
 Mozilla signs final releases without listing them on its add-ons site. Pre-releases stay unsigned,
 because Mozilla accepts each `version` once and a pre-release has the same one as its final release.
+
+To try a pre-release in Firefox, right-click its `.xpi` and choose Save Link As, because Firefox tries
+to install it when you click it. Then load the file as in [Running a change](#running-a-change). To
+keep the pre-release after a restart, install its `.user.js` in a userscript manager instead.
 
 ## Updates
 

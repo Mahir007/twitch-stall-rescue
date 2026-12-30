@@ -41,9 +41,14 @@ After installing or updating, reload any open Twitch tabs.
 
 ### Firefox
 
-1. Open `about:addons` and choose Extensions.
-2. Click the gear button at the top and choose Install Add-on From File.
-3. Select the `.xpi`, then choose Add.
+Click the `.xpi` in Firefox, then choose Continue to Installation and Add.
+
+Or install it from a file:
+
+1. Right-click the `.xpi` and choose Save Link As.
+2. Open `about:addons` and choose Extensions.
+3. Click the gear button at the top and choose Install Add-on From File.
+4. Select the `.xpi`, then choose Add.
 
 ### Chrome and Edge
 
