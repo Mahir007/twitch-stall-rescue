@@ -37,7 +37,8 @@ if (!process.env.CRX_KEY) console.warn("CRX_KEY isn't set, so the .crx gets a di
 const crx = packCrx(crxZip, process.env.CRX_KEY || generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey);
 writeFileSync(`${name}.zip`, zip);
 writeFileSync(`${name}.crx`, crx);
-writeFileSync(`${name}.xpi`, zip); // Mozilla signs it in release.yml
+// Firefox warns about version_name. Mozilla signs the .xpi in release.yml.
+writeFileSync(`${name}.xpi`, pack({ ...manifest, version_name: undefined }));
 writeFileSync(`${name}.user.js`, userscript({ manifest, version, code: git("show", "HEAD:extension/rescue.js") }));
 
 const files = [`${name}.zip`, `${name}.crx`, `${name}.xpi`, `${name}.user.js`];
