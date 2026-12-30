@@ -92,7 +92,7 @@
           const reader = response.body.getReader();
           for (;;) {
             const { done, value } = await reader.read();
-            if (finished) return;
+            if (attempt.signal.aborted) return; // data can still arrive after another request has won
             if (done) {
               if (position < delivered) throw new Error("the new copy was shorter");
               finish();
