@@ -16,8 +16,8 @@ on:
         required: true
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_call' && !startsWith(github.ref, 'refs/tags/') }}
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 permissions:
   contents: read
@@ -93,37 +93,10 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
-          name: release
+          name: release-all
           path: dist
           retention-days: 1
           if-no-files-found: error
-      - name: Extract the app for Safari and run both halves of it
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          tar -xf dist/twitch-stall-rescue-safari.tar.xz -C /Applications
-          app='/Applications/Twitch Stall Rescue.app'
-          codesign --verify --deep --strict "$app"
-          for arch in arm64 x86_64; do
-            [ "$(arch "-$arch" "$app/Contents/MacOS/Twitch Stall Rescue" --version)" = "$VERSION" ]
-          done
-      - name: Check that macOS finds the extension when the app opens
-        run: |
-          open '/Applications/Twitch Stall Rescue.app'
-          for _ in {1..30}; do
-            pluginkit -m -p com.apple.Safari.web-extension | grep twitch-stall-rescue && exit
-            sleep 1
-          done
-          exit 1
-      - name: Run the extension in Safari
-        env:
-          SAFARI: safaridriver
-          EXTENSION: /Applications/Twitch Stall Rescue.app/Contents/PlugIns/Twitch Stall Rescue Extension.appex/Contents/Resources
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          sudo safaridriver --enable
-          echo '127.0.0.1 www.twitch.tv video.ttvnw.net irc-ws.chat.twitch.tv' | sudo tee -a /etc/hosts
-          node --test test/browser.test.mjs
 
   check:
     needs: build
@@ -136,7 +109,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
       - uses: actions/download-artifact@v8
         with:
-          name: release
+          name: release-all
           path: dist
       - name: Extract the zip
         run: |
@@ -180,3 +153,47 @@ jobs:
           EDGE: microsoft-edge
           EXTENSION: installed
         run: node --test test/browser.test.mjs
+
+  check-safari:
+    name: check-safari (${{ matrix.os }})
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel] # each runs its own half of the app
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-all
+          path: dist
+      - name: Extract the app and run it
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          tar -xf dist/twitch-stall-rescue-safari.tar.xz -C /Applications
+          app='/Applications/Twitch Stall Rescue.app'
+          codesign --verify --deep --strict "$app"
+          [ "$("$app/Contents/MacOS/Twitch Stall Rescue" --version)" = "$VERSION" ]
+      - name: Check that macOS finds the extension when the app opens
+        run: |
+          open '/Applications/Twitch Stall Rescue.app'
+          for _ in {1..30}; do
+            pluginkit -m -p com.apple.Safari.web-extension | grep twitch-stall-rescue && exit
+            sleep 1
+          done
+          exit 1
+      - name: Run the extension in Safari
+        env:
+          SAFARI: safaridriver
+          EXTENSION: /Applications/Twitch Stall Rescue.app/Contents/PlugIns/Twitch Stall Rescue Extension.appex/Contents/Resources
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          sudo safaridriver --enable
+          echo '127.0.0.1 www.twitch.tv video.ttvnw.net irc-ws.chat.twitch.tv' | sudo tee -a /etc/hosts
+          node --test test/browser.test.mjs
