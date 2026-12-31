@@ -9,7 +9,8 @@ const ID = "io.github.mahir007.twitch-stall-rescue";
 // Safari 18, the first to run content scripts in the page's own world, needs macOS 13.
 const MACOS = "13.0";
 const SAFARI = "18.0";
-const CPUS = { arm64: "apple-m1", x86_64: "haswell" }; // haswell is x86-64-v3, a name Swift doesn't know
+// haswell is x86-64-v3, a name Swift doesn't know. Every Intel Mac that runs macOS 13 has AVX2.
+const CPUS = { arm64: "apple-m1", x86_64: "haswell" };
 
 export async function buildApp({ version, isFast, extensionZip, sources, archive, time }) {
   const run = (command, args, options) => promisify(execFile)(command, args, options);
@@ -18,6 +19,8 @@ export async function buildApp({ version, isFast, extensionZip, sources, archive
     const app = join(temp, `${NAME}.app`);
     const appex = join(app, "Contents/PlugIns", `${NAME} Extension.appex`);
     const number = version.split(/[-+]/)[0];
+    // Without -reproducible, the linker gives a build that isn't optimised a different UUID every time.
+    const profile = isFast ? ["-Onone", "-Xlinker", "-reproducible"] : ["-O", "-Xlinker", "-dead_strip"];
 
     const writeInfo = async (bundle, info) => {
       const path = join(bundle, "Contents/Info.plist");
@@ -32,7 +35,7 @@ export async function buildApp({ version, isFast, extensionZip, sources, archive
       const slices = await Promise.all(Object.entries(CPUS).map(async ([arch, cpu]) => {
         const slice = join(temp, `${source}-${arch}`);
         await run("swiftc", ["-parse-as-library", "-module-name", source, "-target", `${arch}-apple-macosx${MACOS}`, "-target-cpu", cpu,
-          ...(isFast ? ["-Onone", "-g"] : ["-O", "-Xlinker", "-dead_strip"]), ...flags,
+          ...profile, ...flags,
           join(sources, `${source}.swift`), "-o", slice]);
         return slice;
       }));
