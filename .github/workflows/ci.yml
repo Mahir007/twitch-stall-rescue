@@ -179,6 +179,14 @@ jobs:
           tar -xf dist/twitch-stall-rescue-safari.tar.xz -C /Applications
           app='/Applications/Twitch Stall Rescue.app'
           codesign --verify --deep --strict "$app"
+          case $VERSION in
+            *-dev* | *-alpha* | *-beta*)
+              for binary in "$app/Contents/MacOS"/* "$app/Contents/PlugIns"/*.appex/Contents/MacOS/*; do
+                bundle=${binary%/Contents/MacOS/*}
+                diff <(dwarfdump --uuid "$binary" | cut -d ' ' -f 1-3) \
+                  <(dwarfdump --uuid "/Applications/${bundle##*/}.dSYM" | cut -d ' ' -f 1-3)
+              done ;;
+          esac
           [ "$("$app/Contents/MacOS/Twitch Stall Rescue" --version)" = "$VERSION" ]
       - name: Check that macOS finds the extension when the app opens
         run: |

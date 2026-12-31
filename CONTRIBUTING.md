@@ -173,7 +173,7 @@ use the fastest compression.
 | `twitch-stall-rescue.crx` | Signed with the private key in `CRX_KEY`, as PEM. Without it, the key is a throwaway one, and the extension ID is different every time. |
 | `twitch-stall-rescue.xpi` | Unsigned. Firefox only takes it through Load Temporary Add-on, until it restarts. |
 | `twitch-stall-rescue.user.js` | The userscript. |
-| `twitch-stall-rescue-safari.tar.xz` | The app for Safari, only on macOS. It runs on Apple silicon and on Intel CPUs with AVX2. Dev, alpha and beta versions aren't optimised and have debug info. |
+| `twitch-stall-rescue-safari.tar.xz` | The app for Safari, only on macOS. It runs on Apple silicon and on Intel CPUs with AVX2. Dev, alpha and beta versions aren't optimised, and their debug info is in the `.dSYM` folders beside the app. |
 
 Browsers only allow numbers in the manifest's `version`, so the full version, such as
 `1.2.0-beta.1+abc1234`, is in `version_name`. The `.xpi` leaves that out, because Firefox shows a
