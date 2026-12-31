@@ -17,7 +17,7 @@ jobs:
       - name: Check the tag
         id: version
         run: |
-          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[1-9][0-9]*)?$ ]]; then
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.[1-9][0-9]*)?$ ]]; then
             echo "::error::$GITHUB_REF_NAME isn't a version tag such as v1.2.0 or v1.2.0-beta.1"
             exit 1
           fi
@@ -60,7 +60,7 @@ jobs:
           node-version: '26'
       - uses: actions/download-artifact@v8
         with:
-          name: release
+          name: release-all
           path: dist
       - name: Have Mozilla sign the xpi
         env:
@@ -75,7 +75,7 @@ jobs:
           sha256sum twitch-stall-rescue.xpi > twitch-stall-rescue.xpi.sha256
       - uses: actions/upload-artifact@v7
         with:
-          name: release
+          name: release-all
           path: dist
           overwrite: true
           retention-days: 1
@@ -104,8 +104,9 @@ jobs:
           node-version: '26'
       - uses: actions/download-artifact@v8
         with:
-          name: release
+          pattern: release-*
           path: dist
+          merge-multiple: true
       - name: Write the release notes
         run: |
           node scripts/release-notes.mjs "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" dist/*.sha256 > notes.md
@@ -140,7 +141,7 @@ jobs:
           done | git mktree)
           commit=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -m "$GITHUB_REF_NAME")
           git push --force origin "$commit:refs/heads/updates"
-      - name: Delete the run's artifact
+      - name: Delete the run's artifacts
         run: |
-          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "release") | .id')
-          gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name | startswith("release-")) | .id' |
+            xargs -r -I{} gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/{}"

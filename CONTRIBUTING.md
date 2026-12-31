@@ -189,10 +189,11 @@ changed:
 | --- | --- |
 | lint | web-ext and actionlint |
 | test | The unit tests |
-| build | Builds on macOS. Runs both halves of the app, checks that macOS finds its extension, and runs the browser test in Safari. |
+| build | Builds on macOS |
 | check | On Ubuntu, runs the unit tests on the built userscript, and the browser test on the zip and `.crx` in Chrome and Edge and the `.xpi` in Firefox |
+| check-safari | On macOS 15, on Apple silicon and on Intel, runs the app for Safari, checks that macOS finds its extension, and runs the browser test in Safari |
 
-Every run uploads the files and their `.sha256` files as the `release` artifact, kept for a day.
+Every run uploads the files and their `.sha256` files as the `release-all` artifact, kept for a day.
 
 ## Releases
 
