@@ -4,6 +4,9 @@
 [latest release](https://github.com/Mahir007/twitch-stall-rescue/releases/latest), is the extension
 packed as one file.
 
+If you don't have admin rights or don't want to set a policy,
+[install the zip](../README.md#chrome-and-edge) instead. You have to update it by hand.
+
 On Windows and macOS, the browsers block or turn off a `.crx` that isn't from their store, unless a
 policy, a setting meant for administrators, allows the extension's ID. The ID of Twitch Stall Rescue
 is `ecapahjpjpecjhlfddgkbabfpinenppe`. With a policy set, the browser says it's managed by your
