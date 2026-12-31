@@ -48,9 +48,12 @@ In System Settings, go to General > Device Management (Privacy & Security > Prof
 
 ## Install it
 
-1. Open `chrome://extensions` or `edge://extensions` and turn on Developer mode.
-2. Drag the `.crx` onto the page and choose Add extension.
-3. Reload any open Twitch tabs.
+1. In the [latest release](https://github.com/Mahir007/twitch-stall-rescue/releases/latest),
+   right-click the `.crx` and choose Save Link As. If you click it instead, the browser tries to
+   install it from the link and shows an error.
+2. Open `chrome://extensions` or `edge://extensions` and turn on Developer mode.
+3. Drag the `.crx` onto the page and choose Add extension.
+4. Reload any open Twitch tabs.
 
 The browser checks for updates every few hours. To update right away, press Update on the extensions
 page, which needs Developer mode. On Windows and macOS, keep the policy, or the browser turns the
