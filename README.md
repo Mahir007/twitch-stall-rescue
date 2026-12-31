@@ -10,7 +10,7 @@ Gets Twitch streams and chat going again when a connection stalls.
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Works in: Chrome, Edge, Firefox, Safari](https://img.shields.io/badge/works%20in-Chrome%20%7C%20Edge%20%7C%20Firefox%20%7C%20Safari-informational)
 
-<a href="https://github.com/Mahir007/twitch-stall-rescue/releases/latest/download/twitch-stall-rescue.crx"><img src="docs/assets/chrome-badge.svg" height="48" alt="Get it for Chrome"></a>
+<a href="docs/crx.md"><img src="docs/assets/chrome-badge.svg" height="48" alt="Get it for Chrome"></a>
 <a href="https://github.com/Mahir007/twitch-stall-rescue/releases/latest/download/twitch-stall-rescue.xpi"><img src="docs/assets/firefox-badge.svg" height="48" alt="Get it for Firefox"></a>
 <a href="https://github.com/Mahir007/twitch-stall-rescue/releases/latest/download/twitch-stall-rescue-safari.tar.xz"><img src="docs/assets/safari-badge.svg" height="48" alt="Get it for Safari"></a>
 <a href="https://raw.githubusercontent.com/Mahir007/twitch-stall-rescue/updates/twitch-stall-rescue.user.js"><img src="docs/assets/userscript-badge.svg" height="48" alt="Get it as a userscript"></a>
