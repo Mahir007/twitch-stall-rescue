@@ -100,7 +100,7 @@ jobs:
 
   check:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-latest # not the oldest Ubuntu, because this one has the newest browsers
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
